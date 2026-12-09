@@ -7,6 +7,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>내 다이어리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,6 +31,7 @@
     </header>
     <div class="week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
     <div id="grid" class="grid"></div>
+    <div id="legend" class="legend"></div>
     <button id="todayBtn" class="ghost">오늘로</button>
     <div id="dayList" class="daylist"></div>
   </section>
@@ -61,17 +65,17 @@
 
   <section id="v-edit" class="view hidden">
     <header class="bar">
-      <button id="backBtn">‹ 닫기</button>
+      <button id="backBtn">‹ 달력</button>
       <h2 id="editDate"></h2>
-      <button id="saveBtn" class="primary">저장</button>
+      <span id="saveState"></span>
     </header>
-    <div class="row">
-      <div id="moods" class="chips"></div>
-    </div>
-    <div class="row">
-      <div id="weathers" class="chips"></div>
-    </div>
+    <div class="label">오늘 기분</div>
+    <div id="moods" class="moods"></div>
+    <div class="label">날씨</div>
+    <div id="weathers" class="chips"></div>
     <input id="title" type="text" placeholder="제목 (선택)">
+    <div class="label">오늘 할 일 (3개까지)</div>
+    <div id="todos"></div>
     <textarea id="body" placeholder="오늘은 어떤 하루였나요?"></textarea>
     <div id="photos" class="photos"></div>
     <div class="row">

@@ -1,5 +1,13 @@
 'use strict';
-const MOODS = ['😄','🙂','😐','😢','😡','😴'];
+const MOODS = [
+  { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
+  { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
+  { k: 'normal', n: '보통', i: '😐', c: '#bfeacb' },
+  { k: 'bad', n: '별로', i: '😕', c: '#c4dcff' },
+  { k: 'hard', n: '힘듦', i: '😣', c: '#dccdf5' }
+];
+const LEGACY = { '😄': 'great', '🙂': 'good', '😐': 'normal', '😢': 'bad', '😡': 'hard', '😴': 'normal' };
+const moodOf = e => MOODS.find(m => m.k === (LEGACY[e.mood] || e.mood));
 const WEATHERS = ['☀️','⛅','☁️','🌧️','❄️','💨'];
 const $ = id => document.getElementById(id);
 const pad2 = n => String(n).padStart(2, '0');
@@ -54,23 +62,21 @@ function renderCal() {
   for (let i = 0; i < first; i++) h += '<div class="cell empty"></div>';
   for (let d = 1; d <= days; d++) {
     const k = `${viewY}-${pad2(viewM + 1)}-${pad2(d)}`;
-    const e = cache.get(k);
-    h += `<button class="cell${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}<span class="m">${e ? (e.mood || '•') : ''}</span></button>`;
+    const e = cache.get(k), mo = e && moodOf(e);
+    h += `<button class="cell${e ? ' has' : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}"${mo ? ` style="background:${mo.c}"` : ''}>${d}<span class="m">${e && !mo ? '•' : ''}</span></button>`;
   }
   $('grid').innerHTML = h;
-  $('grid').querySelectorAll('.cell[data-d]').forEach(c => c.onclick = () => {
-    selDate = c.dataset.d;
-    if (cache.has(selDate)) renderCal(); // 글 있는 날은 목록 + 열기
-    openEditor(selDate);
-  });
+  $('legend').innerHTML = MOODS.map(m => `<i style="background:${m.c}">${m.n}</i>`).join('');
+  $('grid').querySelectorAll('.cell[data-d]').forEach(c => c.onclick = () => { selDate = c.dataset.d; openEditor(selDate); });
   const list = [...cache.values()].filter(e => e.date.startsWith(`${viewY}-${pad2(viewM + 1)}`)).sort((a, b) => b.date.localeCompare(a.date));
-  $('dayList').innerHTML = list.map(itemHtml).join('') || '<p class="hint">이 달에는 아직 일기가 없어요. 날짜를 눌러 써 보세요.</p>';
+  $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">이 달에는 아직 일기가 없어요. 날짜를 눌러 써 보세요.</p>';
   bindItems($('dayList'));
 }
 function itemHtml(e, q) {
-  const t = e.title || e.body.split('\n')[0] || '(제목 없음)';
+  const t = e.title || e.body.split('\n')[0] || (e.todos || []).map(x => x.t).find(Boolean) || '(제목 없음)';
+  const mo = moodOf(e);
   const hl = s => q ? esc(s).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`) : esc(s);
-  return `<div class="item" data-d="${e.date}"><small>${e.date} ${e.mood || ''} ${e.weather || ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b><p>${hl(e.body.replace(/\n/g, ' ').slice(0, 120))}</p></div>`;
+  return `<div class="item" data-d="${e.date}"><small>${e.date} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.weather || ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b><p>${hl(e.body.replace(/\n/g, ' ').slice(0, 120))}</p></div>`;
 }
 function bindItems(root) { root.querySelectorAll('.item').forEach(i => i.onclick = () => openEditor(i.dataset.d)); }
 $('prevM').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderCal(); };
@@ -81,38 +87,59 @@ $('todayBtn').onclick = () => { const n = new Date(); viewY = n.getFullYear(); v
 let cur = null;
 function chips(el, list, key) {
   el.innerHTML = list.map(x => `<span class="chip${cur[key] === x ? ' on' : ''}" data-x="${x}">${x}</span>`).join('');
-  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { cur[key] = cur[key] === c.dataset.x ? '' : c.dataset.x; chips(el, list, key); });
+  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { cur[key] = cur[key] === c.dataset.x ? '' : c.dataset.x; chips(el, list, key); autoSave(); });
 }
+function renderMoods() {
+  const sel = moodOf(cur)?.k;
+  $('moods').innerHTML = MOODS.map(m => `<div class="mood${m.k === sel ? ' on' : ''}" style="--c:${m.c}" data-k="${m.k}"><b>${m.i}</b>${m.n}</div>`).join('');
+  $('moods').querySelectorAll('.mood').forEach(d => d.onclick = () => { cur.mood = d.dataset.k === sel ? '' : d.dataset.k; renderMoods(); autoSave(); });
+}
+function renderTodos() {
+  $('todos').innerHTML = cur.todos.map((t, i) => `<div class="todo${t.d ? ' done' : ''}"><input type="checkbox" data-i="${i}"${t.d ? ' checked' : ''}><input type="text" data-i="${i}" value="${esc(t.t)}" placeholder="할 일 ${i + 1}" maxlength="60"></div>`).join('');
+  $('todos').querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { cur.todos[+c.dataset.i].d = c.checked; c.parentNode.classList.toggle('done', c.checked); autoSave(); });
+  $('todos').querySelectorAll('input[type=text]').forEach(x => x.oninput = () => { cur.todos[+x.dataset.i].t = x.value; autoSave(); });
+}
+/* 자동 저장: 쓰다가 잠깐 멈추면 저장, 닫으면 바로 저장 */
+let saveTimer = null, syncTimer = null;
+const isEmpty = e => !e.title.trim() && !e.body.trim() && !e.photos.length && !e.mood && !e.weather && !e.todos.some(t => t.t.trim());
+function autoSave() { $('saveState').textContent = '쓰는 중…'; clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 700); }
+async function flushSave() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!cur || $('v-edit').classList.contains('hidden')) return;
+  cur.title = $('title').value.trim(); cur.body = $('body').value;
+  if (isEmpty(cur)) { $('saveState').textContent = ''; return; }
+  cur.updated = Date.now(); cur.deleted = false;
+  await DB.put(structuredClone(cur)); await reload();
+  $('saveState').textContent = '저장됨 ✓'; $('delBtn').classList.remove('hidden');
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => Sync.run(true), 4000);
+}
+$('title').oninput = autoSave; $('body').oninput = autoSave;
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 function renderPhotos() {
   $('photos').innerHTML = cur.photos.map((p, i) => `<div><img src="${p}"><button data-i="${i}" aria-label="사진 삭제">×</button></div>`).join('');
-  $('photos').querySelectorAll('button').forEach(b => b.onclick = () => { cur.photos.splice(+b.dataset.i, 1); renderPhotos(); });
+  $('photos').querySelectorAll('button').forEach(b => b.onclick = () => { cur.photos.splice(+b.dataset.i, 1); renderPhotos(); autoSave(); });
 }
 async function openEditor(date) {
   const e = await DB.get(date);
   cur = e && !e.deleted ? structuredClone(e) : { date, title: '', body: '', mood: '', weather: '', photos: [] };
+  cur.todos = Array.from({ length: 3 }, (_, i) => ({ t: cur.todos?.[i]?.t || '', d: !!cur.todos?.[i]?.d }));
   const [y, m, d] = date.split('-').map(Number);
-  $('editDate').textContent = `${m}월 ${d}일 ${'일월화수목금토'[new Date(y, m - 1, d).getDay()]}요일`;
-  $('title').value = cur.title; $('body').value = cur.body;
-  chips($('moods'), MOODS, 'mood'); chips($('weathers'), WEATHERS, 'weather'); renderPhotos();
+  $('editDate').textContent = `${y}년 ${m}월 ${d}일 ${'일월화수목금토'[new Date(y, m - 1, d).getDay()]}요일`;
+  $('title').value = cur.title; $('body').value = cur.body; $('saveState').textContent = '';
+  renderMoods(); renderTodos(); chips($('weathers'), WEATHERS, 'weather'); renderPhotos();
   $('delBtn').classList.toggle('hidden', !(e && !e.deleted));
   show('v-edit');
 }
-$('backBtn').onclick = () => { show('v-cal'); renderCal(); };
-$('saveBtn').onclick = async () => {
-  cur.title = $('title').value.trim(); cur.body = $('body').value;
-  if (!cur.title && !cur.body.trim() && !cur.photos.length && !cur.mood && !cur.weather) { toast('내용이 비어 있어요'); return; }
-  cur.updated = Date.now(); cur.deleted = false;
-  await DB.put(cur); await reload(); toast('저장했어요');
-  show('v-cal'); renderCal(); Sync.run(true);
-};
+$('backBtn').onclick = async () => { await flushSave(); show('v-cal'); renderCal(); clearTimeout(syncTimer); Sync.run(true); };
 $('delBtn').onclick = async () => {
   if (!confirm('이 날의 일기를 삭제할까요?')) return;
+  clearTimeout(saveTimer); saveTimer = null;
   await DB.put({ date: cur.date, deleted: true, updated: Date.now(), title: '', body: '', photos: [] });
   await reload(); show('v-cal'); renderCal(); Sync.run(true);
 };
 $('photoIn').onchange = async ev => {
   for (const f of ev.target.files) cur.photos.push(await shrink(f));
-  ev.target.value = ''; renderPhotos();
+  ev.target.value = ''; renderPhotos(); autoSave();
 };
 function shrink(file, max = 1280) {
   return new Promise((res, rej) => {
