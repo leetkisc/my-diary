@@ -175,7 +175,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && Loc
 /* ---------- 설정 / 백업 ---------- */
 function renderSettings() {
   $('pinState').textContent = Lock.enabled() ? '잠금이 켜져 있어요.' : '잠금이 꺼져 있어요.';
-  $('cid').value = ls.get('gClientId');
+  $('syncSave').textContent = ls.get('gLinked') ? '지금 동기화' : '구글 드라이브 연결';
   $('syncState').textContent = Sync.status;
 }
 $('exportBtn').onclick = async () => {
@@ -193,8 +193,9 @@ $('importFile').onchange = async ev => {
 };
 
 /* ---------- 구글 드라이브 동기화 ---------- */
+const CLIENT_ID = '1017334692325-jkci67fvglnpdor5bm20eda11lhnt6lt.apps.googleusercontent.com';
 const Sync = {
-  status: '동기화를 아직 설정하지 않았어요.', token: null, exp: 0, busy: false,
+  status: '아직 연결하지 않았어요.', token: null, exp: 0, busy: false,
   loadGsi() {
     return new Promise((res, rej) => {
       if (window.google?.accounts?.oauth2) return res();
@@ -206,7 +207,7 @@ const Sync = {
     await this.loadGsi();
     return new Promise((res, rej) => {
       const c = google.accounts.oauth2.initTokenClient({
-        client_id: ls.get('gClientId'), scope: 'https://www.googleapis.com/auth/drive.appdata',
+        client_id: CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.appdata',
         callback: r => { if (r.error) return rej(new Error(r.error)); this.token = r.access_token; this.exp = Date.now() + (r.expires_in - 60) * 1000; ls.set('gLinked', '1'); res(this.token); },
         error_callback: e => rej(new Error(e.type || 'auth'))
       });
@@ -233,7 +234,7 @@ const Sync = {
     await this.api(`/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=multipart`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + bd }, body });
   },
   async run(quiet, interactive) {
-    if (!ls.get('gClientId') || this.busy || (quiet && !ls.get('gLinked'))) return;
+    if (this.busy || (quiet && !ls.get('gLinked'))) return;
     if (!navigator.onLine) return;
     this.busy = true; this.status = '동기화 중…'; renderSettingsIfOpen();
     try {
@@ -257,7 +258,7 @@ const Sync = {
   }
 };
 function renderSettingsIfOpen() { if (!$('v-set').classList.contains('hidden')) renderSettings(); }
-$('syncSave').onclick = () => { ls.set('gClientId', $('cid').value.trim()); ls.del('gLinked'); Sync.token = null; Sync.run(false, true); };
+$('syncSave').onclick = () => Sync.run(false, !ls.get('gLinked'));
 
 /* ---------- 시작 ---------- */
 (async function init() {
