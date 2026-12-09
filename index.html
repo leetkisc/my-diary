@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6efe6">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>내 다이어리</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="lock" class="lock hidden">
+  <div class="lock-box">
+    <h1>📔</h1>
+    <p id="lockMsg">비밀번호를 입력하세요</p>
+    <div id="dots" class="dots"></div>
+    <div id="pad" class="pad"></div>
+  </div>
+</div>
+
+<main id="app">
+  <section id="v-cal" class="view">
+    <header class="bar">
+      <button id="prevM" aria-label="이전 달">‹</button>
+      <h2 id="monthTitle"></h2>
+      <button id="nextM" aria-label="다음 달">›</button>
+    </header>
+    <div class="week"><span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span></div>
+    <div id="grid" class="grid"></div>
+    <button id="todayBtn" class="ghost">오늘로</button>
+    <div id="dayList" class="daylist"></div>
+  </section>
+
+  <section id="v-search" class="view hidden">
+    <header class="bar"><h2>검색</h2></header>
+    <input id="q" type="search" placeholder="제목이나 내용으로 찾기">
+    <div id="results" class="daylist"></div>
+  </section>
+
+  <section id="v-set" class="view hidden">
+    <header class="bar"><h2>설정</h2></header>
+    <div class="card">
+      <h3>비밀번호 잠금</h3>
+      <p id="pinState"></p>
+      <button id="pinSet">비밀번호 설정/변경</button>
+      <button id="pinOff" class="ghost">잠금 끄기</button>
+    </div>
+    <div class="card">
+      <h3>구글 드라이브 동기화</h3>
+      <p class="hint">폰과 PC가 같은 구글 계정으로 연결하면 일기가 자동으로 같아집니다.</p>
+      <input id="cid" type="text" placeholder="OAuth 클라이언트 ID">
+      <button id="syncSave">저장하고 지금 동기화</button>
+      <p id="syncState" class="hint"></p>
+    </div>
+    <div class="card">
+      <h3>백업 파일</h3>
+      <button id="exportBtn">내보내기</button>
+      <label class="btn ghost">가져오기<input id="importFile" type="file" accept=".json" hidden></label>
+    </div>
+  </section>
+
+  <section id="v-edit" class="view hidden">
+    <header class="bar">
+      <button id="backBtn">‹ 닫기</button>
+      <h2 id="editDate"></h2>
+      <button id="saveBtn" class="primary">저장</button>
+    </header>
+    <div class="row">
+      <div id="moods" class="chips"></div>
+    </div>
+    <div class="row">
+      <div id="weathers" class="chips"></div>
+    </div>
+    <input id="title" type="text" placeholder="제목 (선택)">
+    <textarea id="body" placeholder="오늘은 어떤 하루였나요?"></textarea>
+    <div id="photos" class="photos"></div>
+    <div class="row">
+      <label class="btn ghost">📷 사진 추가<input id="photoIn" type="file" accept="image/*" multiple hidden></label>
+      <button id="delBtn" class="danger">이 날 일기 삭제</button>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs" class="tabs">
+  <button data-v="v-cal" class="on">📅<span>달력</span></button>
+  <button data-v="v-search">🔍<span>검색</span></button>
+  <button data-v="v-set">⚙️<span>설정</span></button>
+</nav>
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>

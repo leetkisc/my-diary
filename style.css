@@ -1,0 +1,48 @@
+:root{--bg:#f6efe6;--card:#fffaf3;--ink:#3a2f28;--sub:#8a7a6c;--acc:#c0714a;--line:#e6d9c8;--sun:#d0504a;--sat:#4a74c0}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1b18;--card:#2a2521;--ink:#eee4d8;--sub:#a39686;--acc:#e09068;--line:#3d352e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.hidden{display:none!important}
+#app{max-width:640px;margin:0 auto;padding:12px 16px calc(80px + env(safe-area-inset-bottom))}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}
+.bar h2{margin:0;font-size:1.15rem;flex:1;text-align:center}
+button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-block}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.ghost,.btn.ghost{background:transparent}
+button.danger{color:var(--sun)}
+.week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.week span{text-align:center;font-size:.8rem;color:var(--sub);padding:4px 0}
+.sun{color:var(--sun)!important}.sat{color:var(--sat)!important}
+.cell{aspect-ratio:1;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.95rem;position:relative;padding:0}
+.cell.empty{background:transparent;border:none}
+.cell.today{border-color:var(--acc);border-width:2px}
+.cell.sel{background:var(--acc);color:#fff}
+.cell .m{font-size:.8rem;line-height:1;min-height:.8rem}
+#todayBtn{margin:10px 0}
+.daylist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.item b{display:block}.item small{color:var(--sub)}
+.item p{margin:4px 0 0;color:var(--sub);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item mark{background:#f5d98a;color:#000}
+input[type=text],input[type=search],textarea{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0}
+textarea{min-height:40vh;resize:vertical;line-height:1.6}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:1.4rem;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.chip.on{border-color:var(--acc);background:var(--acc)}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos div{position:relative}
+.photos img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.photos button{position:absolute;top:2px;right:2px;padding:0 7px;border-radius:50%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.card h3{margin:0}.hint{color:var(--sub);font-size:.85rem;margin:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:none;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:1.2rem;padding:8px 0}
+.tabs button span{font-size:.7rem;color:var(--sub)}.tabs button.on span{color:var(--acc);font-weight:700}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 16px;border-radius:20px;font-size:.9rem;z-index:50}
+.lock{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center}
+.lock-box{text-align:center}.lock-box h1{font-size:3rem;margin:0}
+.dots{display:flex;gap:12px;justify-content:center;margin:12px 0;min-height:16px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--acc)}.dots i.f{background:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
+.pad button{height:56px;font-size:1.3rem}
