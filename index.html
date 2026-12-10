@@ -36,9 +36,33 @@
     <div id="dayList" class="daylist"></div>
   </section>
 
+  <section id="v-week" class="view hidden">
+    <header class="bar">
+      <button id="wkPrev" aria-label="이전 주">‹</button>
+      <h2 id="weekTitle"></h2>
+      <button id="wkNext" aria-label="다음 주">›</button>
+    </header>
+    <button id="wkToday" class="ghost">이번 주로</button>
+    <div id="weekList"></div>
+  </section>
+
+  <section id="v-todo" class="view hidden">
+    <header class="bar"><h2>미완료 할 일</h2></header>
+    <div id="pendChips" class="chips cf"></div>
+    <div id="pendList"></div>
+  </section>
+
+  <section id="v-ann" class="view hidden">
+    <header class="bar">
+      <h2>마감 · 기념일</h2>
+      <button id="annAdd" class="primary">+ 추가</button>
+    </header>
+    <div id="annList" class="daylist"></div>
+  </section>
+
   <section id="v-search" class="view hidden">
     <header class="bar"><h2>검색</h2></header>
-    <input id="q" type="search" placeholder="제목이나 내용으로 찾기">
+    <input id="q" type="search" placeholder="제목, 내용, 할 일, 분류로 찾기">
     <div id="results" class="daylist"></div>
   </section>
 
@@ -52,7 +76,7 @@
     </div>
     <div class="card">
       <h3>구글 드라이브 동기화</h3>
-      <p class="hint">폰과 PC가 같은 구글 계정으로 연결하면 일기가 자동으로 같아집니다.</p>
+      <p class="hint">폰과 PC가 같은 구글 계정으로 연결하면 기록이 자동으로 같아집니다.</p>
       <button id="syncSave">구글 드라이브 연결</button>
       <p id="syncState" class="hint"></p>
     </div>
@@ -69,28 +93,75 @@
       <h2 id="editDate"></h2>
       <span id="saveState"></span>
     </header>
-    <div class="label">오늘 기분</div>
-    <div id="moods" class="moods"></div>
-    <div class="label">날씨</div>
-    <div id="weathers" class="chips"></div>
     <input id="title" type="text" placeholder="제목 (선택)">
-    <div class="label">오늘 할 일 (3개까지)</div>
+    <div id="todoLabel" class="label">오늘 할 일</div>
     <div id="todos"></div>
-    <textarea id="body" placeholder="오늘은 어떤 하루였나요?"></textarea>
+    <datalist id="catList"></datalist>
+    <button id="todoAdd" type="button" class="ghost">＋ 할 일 추가</button>
+    <div class="label">업무 기록</div>
+    <textarea id="body" placeholder="업무 기록 (회의, 통화, 진행 상황)"></textarea>
     <div id="photos" class="photos"></div>
+    <div id="annNote" class="annnote hidden"></div>
     <div class="row">
       <label class="btn ghost">📷 사진 추가<input id="photoIn" type="file" accept="image/*" multiple hidden></label>
-      <button id="delBtn" class="danger">이 날 일기 삭제</button>
+      <button id="delBtn" class="danger">이 날 기록 삭제</button>
     </div>
   </section>
 </main>
 
 <nav id="tabs" class="tabs">
   <button data-v="v-cal" class="on">📅<span>달력</span></button>
+  <button data-v="v-week">🗓️<span>주간</span></button>
+  <button data-v="v-todo">✅<span>미완료</span></button>
+  <button data-v="v-ann">🎉<span>기념일</span></button>
   <button data-v="v-search">🔍<span>검색</span></button>
   <button data-v="v-set">⚙️<span>설정</span></button>
 </nav>
 <div id="toast" class="toast hidden"></div>
+<div id="annModal" class="alarm hidden">
+  <div class="alarm-box annbox">
+    <p id="annTitle">기념일 추가</p>
+    <input id="annName" type="text" placeholder="이름 (예: 생일, 결혼기념일)" maxlength="30">
+    <div class="seg">
+      <label class="chk"><input type="radio" name="annCal" value="solar" checked> 양력</label>
+      <label class="chk"><input type="radio" name="annCal" value="lunar"> 음력</label>
+    </div>
+    <input id="annDate" type="date">
+    <div id="annLunar" class="pk hidden">
+      <select id="lyY"></select>년 <select id="lyM"></select>월 <select id="lyD"></select>일
+      <label class="chk"><input id="lyLeap" type="checkbox"> 윤달</label>
+    </div>
+    <p id="annConv" class="hint hidden"></p>
+    <label class="chk"><input id="annRepeat" type="checkbox" checked> 매년 반복</label>
+    <label class="chk"><input id="annAlarm" type="checkbox" checked> 전날 오전 9시 알람</label>
+    <div class="annbtn">
+      <button id="annSave" class="primary">저장</button>
+      <button id="annDel" class="danger">삭제</button>
+      <button id="annCancel" class="ghost">취소</button>
+    </div>
+  </div>
+</div>
+<div id="picker" class="alarm hidden">
+  <div class="alarm-box">
+    <p>알람 시간</p>
+    <div class="pk">
+      <select id="pkAp"><option value="am">오전</option><option value="pm">오후</option></select>
+      <select id="pkH"></select>시
+      <select id="pkM"></select>분
+    </div>
+    <button id="pkOk" class="primary">확인</button>
+    <button id="pkOff">알람 끄기</button>
+    <button id="pkCancel" class="ghost">취소</button>
+  </div>
+</div>
+<div id="alarm" class="alarm hidden">
+  <div class="alarm-box">
+    <div class="bell">⏰</div>
+    <p id="alarmText"></p>
+    <button id="alarmOk" class="primary">확인</button>
+    <button id="alarmSnooze">10분 뒤 다시</button>
+  </div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

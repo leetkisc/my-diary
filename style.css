@@ -15,6 +15,8 @@ html,body{margin:0;min-height:100%;background:var(--desk);color:var(--ink);font-
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
 .bar h2{margin:0;font-size:1.3rem;flex:1;text-align:center;font-weight:700;white-space:nowrap}
 #v-cal .bar h2{font-size:1.5rem}
+#editDate{font-size:1.05rem;min-width:0}
+.bar button{white-space:nowrap;flex:none}
 button,.btn{font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:6px 14px;cursor:pointer;display:inline-block}
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
 button.ghost,.btn.ghost{background:transparent}
@@ -60,16 +62,31 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .mood.on{background:var(--c);border-color:rgba(80,60,40,.45);font-weight:700}
 
 /* 할 일 */
-.todo{display:flex;align-items:center;gap:8px}
-.todo input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
-.todo input[type=text]{margin:0}
-.todo.done input[type=text]{text-decoration:line-through;color:var(--sub)}
 
+.cell .an-n{position:absolute;left:1px;right:1px;bottom:1px;text-align:center;font-size:.79rem;line-height:1.1;font-weight:700;color:#8a4a2f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .dd{float:right;font-size:1.2rem;font-weight:700;color:var(--acc)}
+.item.pastann .dd{color:var(--sub)}
+.annbox{text-align:left;min-width:280px}.annbox p{text-align:center}
+.annbox input[type=text],.annbox input[type=date]{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:8px;margin:5px 0;width:100%;font:inherit;color:var(--ink)}
+.chk{display:flex;align-items:center;gap:8px;margin:6px 0}.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.annbtn{text-align:center;margin-top:12px}
+.annnote{background:#fff3cf;border:1.5px dashed #e6c45a;border-radius:10px;padding:8px 12px;margin:10px 0}
+.annnote div{margin:2px 0}
+.seg{display:flex;gap:18px}.seg .chk{margin:2px 0}
+.annbox .pk{flex-wrap:wrap;justify-content:flex-start;margin:6px 0;font-size:1rem}
+.annbox .pk select{font-size:1.1rem;padding:3px 4px}
+.annbox .pk .chk{margin:0 0 0 4px}.annbox p.hint{margin:0 0 4px;text-align:left;font-size:1.1rem;font-weight:400;color:var(--acc)}
+.pk{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0 16px;font-size:1.2rem}
+.pk select{font:inherit;font-size:1.3rem;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:4px 6px}
+.alarm{position:fixed;inset:0;background:rgba(60,40,20,.45);z-index:90;display:flex;align-items:center;justify-content:center}
+.alarm-box{background:var(--paper);border-radius:16px;padding:22px 26px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:86vw}
+.alarm-box .bell{font-size:2.6rem}.alarm-box p{font-size:1.4rem;font-weight:700;margin:8px 0 14px}
+.alarm-box button{margin:0 4px}
 .photos{display:flex;gap:8px;flex-wrap:wrap}
 .photos div{position:relative}
 .photos img{width:96px;height:96px;object-fit:cover;border-radius:6px;border:5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .photos button{position:absolute;top:-2px;right:-2px;padding:0 7px;border-radius:50%}
-#saveState{font-size:.85rem;color:var(--sub);min-width:56px;text-align:right}
+#saveState{margin-left:6px;font-size:.85rem;color:var(--sub);min-width:52px;text-align:right;flex:none;white-space:nowrap}
 
 .card{background:#fffdf7;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .card h3{margin:0}.hint{color:var(--sub);font-size:.9rem;margin:0}
@@ -86,3 +103,47 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .pad button{height:56px;font-size:1.4rem}
 
 @media (max-width:480px){#app{margin:0 0 calc(84px + env(safe-area-inset-bottom));border-radius:0;padding:14px 12px 24px 46px;min-height:100vh}#app::before{left:4px}#app::after{left:-8px}}
+
+/* 업무용 할 일 */
+.todo{border-bottom:1px solid var(--line);padding:6px 0 8px}
+.todo .l1{display:flex;align-items:center;gap:8px}
+.todo input[type=checkbox],.wt input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.todo input[data-a=txt]{margin:0;flex:1 1 0;min-width:0;width:auto;font-size:1.05rem}
+.todo.done input[data-a=txt]{text-decoration:line-through;color:var(--sub)}
+.todo .st{flex:none;border:none;background:none;font-size:1.5rem;padding:0 4px;color:#c9b99f;line-height:1}
+.todo .st.on{color:#f0a21b}
+.todo .l2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 0 30px}
+.todo .l2 input.cat{width:96px;margin:0;font-size:.85rem;padding:2px 8px;border:1.5px solid var(--line);border-radius:12px;background:#fff}
+.todo button.at,.todo button.mv{font-size:.85rem;padding:1px 10px;border-radius:12px;background:#fff;color:var(--sub);border:1.5px dashed var(--line);white-space:nowrap}
+.todo button.at.set{background:#ffe9a8;color:var(--ink);border:1.5px solid #e6c45a}
+.todo button.mv{color:#8a4a2f;border-style:solid}
+.todo button.rm{flex:none;border:none;background:none;font-size:1.4rem;padding:0 6px;color:var(--sub);line-height:1}
+#todoAdd{margin:6px 0 4px}
+
+/* 달력 칸: 할 일 상태 */
+.cell.open{background:#ffe9bf}
+.cell.open.late{background:#ffd8d2}
+.cell.alldone{background:#d9f0d6}
+.cell .bd{position:absolute;top:2px;right:3px;min-width:17px;height:17px;border-radius:9px;background:#e8893f;color:#fff;font-size:.68rem;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.cell.late .bd{background:#d0504a}
+.cell .bd.ok{background:#4aa35b}
+
+/* 주간 보기 · 미완료 모음 */
+.wday{border:1.5px solid var(--line);border-radius:12px;background:#fffdf7;padding:6px 10px 8px;margin-bottom:8px}
+.wday.today{border-color:var(--acc);border-width:2px}
+.wh{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0}
+.wh b{font-size:1.1rem}.wh .wan{font-size:.85rem;color:#8a4a2f}.wh .plus{margin-left:auto;font-size:.85rem;color:var(--sub)}
+.wempty{color:var(--sub);padding:2px 0 0 4px}
+.wt{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer}
+.wt .tx{flex:1;min-width:0;word-break:break-all}
+.wt.done .tx{text-decoration:line-through;color:var(--sub)}
+.wt .sx{color:#f0a21b;margin-right:2px}
+.wt em{font-style:normal;font-size:.8rem;padding:0 7px;border-radius:10px;margin-left:5px;white-space:nowrap}
+.wt em.cc{background:#e4efff;color:#3d5f94}.wt em.al{background:#ffe9a8;color:#6b4e00}
+.wt .dl{flex:none;font-size:.8rem;color:var(--sub);text-align:right}.wt .dl.late{color:#d0504a;font-weight:700}
+#pendList .wt{border-bottom:1px solid var(--line);padding:8px 0}
+.cf .chip{font-size:1rem;padding:2px 12px}
+#wkToday{margin-bottom:8px}
+
+/* 아래 버튼 6개 */
+.tabs button{font-size:1.15rem}.tabs button span{font-size:.72rem}

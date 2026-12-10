@@ -37,19 +37,25 @@ const DB = {
   put(e) { return new Promise((res, rej) => { const q = this.tx('readwrite').put(e); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); }
 };
 let cache = new Map(); // date -> entry (삭제 안 된 것만)
+let anns = []; // 기념일 (같은 저장소에 kind:'ann' 으로 저장)
 async function reload() {
-  cache = new Map();
-  for (const e of await DB.all()) if (!e.deleted) cache.set(e.date, e);
+  cache = new Map(); anns = [];
+  for (const e of await DB.all()) {
+    if (e.deleted) continue;
+    if (e.kind === 'ann') anns.push(e); else cache.set(e.date, e);
+  }
 }
 
 /* ---------- 화면 전환 ---------- */
+let lastView = 'v-cal';
 function show(id) {
+  if (id !== 'v-edit') lastView = id;
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== id));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === id));
   $('tabs').classList.toggle('hidden', id === 'v-edit');
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { show(b.dataset.v); if (b.dataset.v === 'v-search') doSearch(); if (b.dataset.v === 'v-set') renderSettings(); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { show(b.dataset.v); if (b.dataset.v === 'v-search') doSearch(); if (b.dataset.v === 'v-set') renderSettings(); if (b.dataset.v === 'v-ann') renderAnn(); if (b.dataset.v === 'v-week') renderWeek(); if (b.dataset.v === 'v-todo') renderPending(); });
 
 /* ---------- 달력 ---------- */
 let viewY, viewM, selDate = ymd(new Date());
@@ -62,21 +68,29 @@ function renderCal() {
   for (let i = 0; i < first; i++) h += '<div class="cell empty"></div>';
   for (let d = 1; d <= days; d++) {
     const k = `${viewY}-${pad2(viewM + 1)}-${pad2(d)}`;
-    const e = cache.get(k), mo = e && moodOf(e);
-    h += `<button class="cell${e ? ' has' : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}"${mo ? ` style="background:${mo.c}"` : ''}>${d}<span class="m">${e && !mo ? '•' : ''}</span></button>`;
+    const e = cache.get(k), an = annNames(k), st = todoStat(e);
+    const cls = st.open ? (k < today ? ' open late' : ' open') : st.n ? ' alldone' : '';
+    const badge = st.open ? `<i class="bd">${st.open}</i>` : st.n ? '<i class="bd ok">✓</i>' : '';
+    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${an.length ? `<span class="an-n">${esc(an[0])}</span>` : ''}</button>`;
   }
   $('grid').innerHTML = h;
-  $('legend').innerHTML = MOODS.map(m => `<i style="background:${m.c}">${m.n}</i>`).join('');
+  $('legend').innerHTML = '<i style="background:#ffe9bf">미완료 할 일 있음</i><i style="background:#ffd8d2">지난 날 미완료</i><i style="background:#d9f0d6">모두 완료 ✓</i>';
   $('grid').querySelectorAll('.cell[data-d]').forEach(c => c.onclick = () => { selDate = c.dataset.d; openEditor(selDate); });
   const list = [...cache.values()].filter(e => e.date.startsWith(`${viewY}-${pad2(viewM + 1)}`)).sort((a, b) => b.date.localeCompare(a.date));
-  $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">이 달에는 아직 일기가 없어요. 날짜를 눌러 써 보세요.</p>';
+  $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">이 달에는 아직 기록이 없어요. 날짜를 눌러 적어 보세요.</p>';
   bindItems($('dayList'));
 }
+const realTodos = e => (e?.todos || []).map((t, i) => ({ t, i })).filter(x => x.t.t && x.t.t.trim());
+function todoStat(e) { const l = realTodos(e); const open = l.filter(x => !x.t.d).length; return { n: l.length, open, done: l.length - open }; }
 function itemHtml(e, q) {
   const t = e.title || e.body.split('\n')[0] || (e.todos || []).map(x => x.t).find(Boolean) || '(제목 없음)';
-  const mo = moodOf(e);
-  const hl = s => q ? esc(s).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), m => `<mark>${m}</mark>`) : esc(s);
-  return `<div class="item" data-d="${e.date}"><small>${e.date} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.weather || ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b><p>${hl(e.body.replace(/\n/g, ' ').slice(0, 120))}</p></div>`;
+  const mo = moodOf(e), st = todoStat(e);
+  const rx = q ? new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  const hl = s => rx ? esc(s).replace(rx, m => `<mark>${m}</mark>`) : esc(s);
+  const hit = q ? realTodos(e).find(x => (x.t.t + ' ' + (x.t.c || '')).toLowerCase().includes(q.toLowerCase())) : null;
+  const prog = st.n ? `<span class="mt" style="background:${st.open ? '#ffe9bf' : '#d9f0d6'}">할 일 ${st.done}/${st.n}</span>` : '';
+  const body = e.body.replace(/\n/g, ' ').slice(0, 120);
+  return `<div class="item" data-d="${e.date}"><small>${e.date} ${prog} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b>${hit ? `<p>✔ ${hl(hit.t.t)}${hit.t.c ? ` · ${hl(hit.t.c)}` : ''}</p>` : ''}${body ? `<p>${hl(body)}</p>` : ''}</div>`;
 }
 function bindItems(root) { root.querySelectorAll('.item').forEach(i => i.onclick = () => openEditor(i.dataset.d)); }
 $('prevM').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderCal(); };
@@ -85,19 +99,65 @@ $('todayBtn').onclick = () => { const n = new Date(); viewY = n.getFullYear(); v
 
 /* ---------- 편집기 ---------- */
 let cur = null;
-function chips(el, list, key) {
-  el.innerHTML = list.map(x => `<span class="chip${cur[key] === x ? ' on' : ''}" data-x="${x}">${x}</span>`).join('');
-  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { cur[key] = cur[key] === c.dataset.x ? '' : c.dataset.x; chips(el, list, key); autoSave(); });
+/* 오늘은 할 일, 다가오는 날은 일정, 지난날은 기록 */
+let modeWord = '할 일 입력', alarmOn = true;
+const MODES = {
+  today: { label: '오늘 할 일', word: '할 일 입력', ph: '업무 기록 (회의, 통화, 진행 상황)', alarm: true },
+  future: { label: '일정 · 예정 업무', word: '일정 입력', ph: '미리 적어 둘 메모', alarm: true },
+  past: { label: '그날 한 일', word: '한 일 입력', ph: '업무 기록 (회의, 통화, 진행 상황)', alarm: false }
+};
+function applyMode(date) {
+  const t = ymd(new Date());
+  const m = MODES[date === t ? 'today' : date > t ? 'future' : 'past'];
+  modeWord = m.word; alarmOn = m.alarm; $('todoLabel').textContent = m.label; $('body').placeholder = m.ph;
 }
-function renderMoods() {
-  const sel = moodOf(cur)?.k;
-  $('moods').innerHTML = MOODS.map(m => `<div class="mood${m.k === sel ? ' on' : ''}" style="--c:${m.c}" data-k="${m.k}"><b>${m.i}</b>${m.n}</div>`).join('');
-  $('moods').querySelectorAll('.mood').forEach(d => d.onclick = () => { cur.mood = d.dataset.k === sel ? '' : d.dataset.k; renderMoods(); autoSave(); });
-}
+const blankTodo = () => ({ t: '', d: false, a: '', s: false, c: '' });
+const allCats = () => [...new Set([...cache.values()].flatMap(e => (e.todos || []).map(t => t.c).filter(Boolean)))].sort();
 function renderTodos() {
-  $('todos').innerHTML = cur.todos.map((t, i) => `<div class="todo${t.d ? ' done' : ''}"><input type="checkbox" data-i="${i}"${t.d ? ' checked' : ''}><input type="text" data-i="${i}" value="${esc(t.t)}" placeholder="할 일 ${i + 1}" maxlength="60"></div>`).join('');
-  $('todos').querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { cur.todos[+c.dataset.i].d = c.checked; c.parentNode.classList.toggle('done', c.checked); autoSave(); });
-  $('todos').querySelectorAll('input[type=text]').forEach(x => x.oninput = () => { cur.todos[+x.dataset.i].t = x.value; autoSave(); });
+  $('catList').innerHTML = allCats().map(c => `<option value="${esc(c)}">`).join('');
+  $('todos').innerHTML = cur.todos.map((t, i) => `<div class="todo${t.d ? ' done' : ''}" data-i="${i}">
+    <div class="l1"><input type="checkbox" data-a="chk"${t.d ? ' checked' : ''}><input type="text" data-a="txt" value="${esc(t.t)}" placeholder="${modeWord}" maxlength="120"><button type="button" class="st${t.s ? ' on' : ''}" data-a="star" aria-label="중요 표시">${t.s ? '★' : '☆'}</button><button type="button" class="rm" data-a="del" aria-label="삭제">×</button></div>
+    <div class="l2"><input type="text" class="cat" data-a="cat" list="catList" value="${esc(t.c || '')}" placeholder="분류" maxlength="20">${alarmOn ? `<button type="button" class="at${t.a ? ' set' : ''}" data-a="alarm">${alarmLabel(t.a)}</button>` : ''}${!t.d && t.t.trim() ? '<button type="button" class="mv" data-a="tmr">내일로</button>' : ''}</div>
+  </div>`).join('');
+}
+$('todos').addEventListener('input', ev => {
+  const r = ev.target.closest('.todo'); if (!r) return; const t = cur.todos[+r.dataset.i];
+  if (ev.target.dataset.a === 'txt') t.t = ev.target.value; else if (ev.target.dataset.a === 'cat') t.c = ev.target.value.trim(); else return;
+  autoSave();
+});
+$('todos').addEventListener('change', ev => {
+  const r = ev.target.closest('.todo'); if (!r || ev.target.dataset.a !== 'chk') return;
+  cur.todos[+r.dataset.i].d = ev.target.checked; renderTodos(); autoSave();
+});
+$('todos').addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || ev.target.dataset.a !== 'txt') return;
+  ev.preventDefault(); const i = +ev.target.closest('.todo').dataset.i;
+  if (i === cur.todos.length - 1 && cur.todos[i].t.trim()) addTodoRow();
+});
+$('todos').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const i = +b.closest('.todo').dataset.i, a = b.dataset.a;
+  if (a === 'star') { cur.todos[i].s = !cur.todos[i].s; renderTodos(); autoSave(); }
+  else if (a === 'alarm') openPicker(i);
+  else if (a === 'del') { cur.todos.splice(i, 1); if (!cur.todos.length) cur.todos.push(blankTodo()); renderTodos(); autoSave(); }
+  else if (a === 'tmr') moveTomorrow(i);
+});
+function addTodoRow() {
+  cur.todos.push(blankTodo()); renderTodos();
+  const ins = $('todos').querySelectorAll('input[data-a=txt]'); ins[ins.length - 1].focus();
+}
+$('todoAdd').onclick = addTodoRow;
+/* 못 끝낸 일을 다음 날로 넘기기 */
+async function moveTomorrow(i) {
+  const t = cur.todos[i]; if (!t.t.trim()) return;
+  const [y, m, d] = cur.date.split('-').map(Number), nk = ymd(new Date(y, m - 1, d + 1));
+  let n = await DB.get(nk);
+  if (!n || n.deleted) n = { date: nk, title: '', body: '', mood: '', weather: '', photos: [], todos: [] };
+  n.todos = (n.todos || []).filter(x => x.t && x.t.trim());
+  n.todos.push({ t: t.t, d: false, a: '', s: !!t.s, c: t.c || '' }); n.updated = Date.now(); n.deleted = false;
+  await DB.put(n);
+  cur.todos.splice(i, 1); if (!cur.todos.length) cur.todos.push(blankTodo());
+  renderTodos(); await flushSave(); toast('내일로 넘겼어요');
 }
 /* 자동 저장: 쓰다가 잠깐 멈추면 저장, 닫으면 바로 저장 */
 let saveTimer = null, syncTimer = null;
@@ -107,9 +167,13 @@ async function flushSave() {
   clearTimeout(saveTimer); saveTimer = null;
   if (!cur || $('v-edit').classList.contains('hidden')) return;
   cur.title = $('title').value.trim(); cur.body = $('body').value;
-  if (isEmpty(cur)) { $('saveState').textContent = ''; return; }
-  cur.updated = Date.now(); cur.deleted = false;
-  await DB.put(structuredClone(cur)); await reload();
+  const out = structuredClone(cur); out.todos = out.todos.filter(t => t.t.trim());
+  if (isEmpty(out)) { // 전부 비우면 그날 기록을 지운 것으로 처리
+    if (cache.has(cur.date)) { await DB.put({ date: cur.date, deleted: true, updated: Date.now(), title: '', body: '', photos: [], todos: [] }); await reload(); $('delBtn').classList.add('hidden'); }
+    $('saveState').textContent = ''; return;
+  }
+  out.updated = Date.now(); out.deleted = false;
+  await DB.put(out); await reload();
   $('saveState').textContent = '저장됨 ✓'; $('delBtn').classList.remove('hidden');
   clearTimeout(syncTimer); syncTimer = setTimeout(() => Sync.run(true), 4000);
 }
@@ -122,20 +186,22 @@ function renderPhotos() {
 async function openEditor(date) {
   const e = await DB.get(date);
   cur = e && !e.deleted ? structuredClone(e) : { date, title: '', body: '', mood: '', weather: '', photos: [] };
-  cur.todos = Array.from({ length: 3 }, (_, i) => ({ t: cur.todos?.[i]?.t || '', d: !!cur.todos?.[i]?.d }));
+  cur.todos = (cur.todos || []).map(t => ({ t: t.t || '', d: !!t.d, a: t.a || '', s: !!t.s, c: t.c || '' })).filter(t => t.t.trim());
+  cur.todos.push(blankTodo());
   const [y, m, d] = date.split('-').map(Number);
   $('editDate').textContent = `${y}년 ${m}월 ${d}일 ${'일월화수목금토'[new Date(y, m - 1, d).getDay()]}요일`;
   $('title').value = cur.title; $('body').value = cur.body; $('saveState').textContent = '';
-  renderMoods(); renderTodos(); chips($('weathers'), WEATHERS, 'weather'); renderPhotos();
+  renderAnnNote(date); applyMode(date); renderTodos(); renderPhotos();
   $('delBtn').classList.toggle('hidden', !(e && !e.deleted));
   show('v-edit');
 }
-$('backBtn').onclick = async () => { await flushSave(); show('v-cal'); renderCal(); clearTimeout(syncTimer); Sync.run(true); };
+function backToList() { const v = lastView; show(v); renderCal(); ({ 'v-week': renderWeek, 'v-todo': renderPending, 'v-ann': renderAnn, 'v-search': doSearch }[v] || (() => {}))(); }
+$('backBtn').onclick = async () => { await flushSave(); backToList(); clearTimeout(syncTimer); Sync.run(true); };
 $('delBtn').onclick = async () => {
-  if (!confirm('이 날의 일기를 삭제할까요?')) return;
+  if (!confirm('이 날의 기록을 삭제할까요?')) return;
   clearTimeout(saveTimer); saveTimer = null;
   await DB.put({ date: cur.date, deleted: true, updated: Date.now(), title: '', body: '', photos: [] });
-  await reload(); show('v-cal'); renderCal(); Sync.run(true);
+  await reload(); backToList(); Sync.run(true);
 };
 $('photoIn').onchange = async ev => {
   for (const f of ev.target.files) cur.photos.push(await shrink(f));
@@ -157,11 +223,242 @@ function shrink(file, max = 1280) {
 /* ---------- 검색 ---------- */
 function doSearch() {
   const q = $('q').value.trim();
-  const list = [...cache.values()].filter(e => !q || (e.title + '\n' + e.body).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.date.localeCompare(a.date));
-  $('results').innerHTML = list.map(e => itemHtml(e, q)).join('') || '<p class="hint">찾는 일기가 없어요.</p>';
+  const hay = e => (e.title + '\n' + e.body + '\n' + (e.todos || []).map(t => (t.t || '') + ' ' + (t.c || '')).join('\n')).toLowerCase();
+  const list = [...cache.values()].filter(e => !q || hay(e).includes(q.toLowerCase())).sort((a, b) => b.date.localeCompare(a.date));
+  $('results').innerHTML = list.map(e => itemHtml(e, q)).join('') || '<p class="hint">찾는 기록이 없어요.</p>';
   bindItems($('results'));
 }
 $('q').oninput = doSearch;
+
+/* ---------- 주간 보기 · 미완료 모음 ---------- */
+const DOW = '일월화수목금토';
+const startOfWeek = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
+let weekStart = startOfWeek(new Date()), catFilter = '';
+function tline(k, i, t, extra = '') {
+  return `<div class="wt${t.d ? ' done' : ''}" data-d="${k}" data-i="${i}"><input type="checkbox"${t.d ? ' checked' : ''}><span class="tx">${t.s ? '<b class="sx">★</b>' : ''}${esc(t.t)}${t.c ? `<em class="cc">${esc(t.c)}</em>` : ''}${t.a ? `<em class="al">⏰ ${alarmLabel(t.a).slice(3)}</em>` : ''}</span>${extra}</div>`;
+}
+function renderWeek() {
+  const today = ymd(new Date());
+  const days = Array.from({ length: 7 }, (_, i) => new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
+  const a = days[0], z = days[6];
+  $('weekTitle').textContent = `${a.getMonth() + 1}/${a.getDate()} ~ ${z.getMonth() + 1}/${z.getDate()}`;
+  $('weekList').innerHTML = days.map(dt => {
+    const k = ymd(dt), an = annNames(k), l = realTodos(cache.get(k));
+    return `<div class="wday${k === today ? ' today' : ''}"><div class="wh" data-d="${k}"><b>${dt.getMonth() + 1}/${dt.getDate()} (${DOW[dt.getDay()]})</b>${an.length ? `<span class="wan">🎉 ${esc(an.join(', '))}</span>` : ''}<span class="plus">＋ 적기</span></div>${l.map(x => tline(k, x.i, x.t)).join('') || '<div class="wempty">—</div>'}</div>`;
+  }).join('');
+}
+function renderPending() {
+  const today = ymd(new Date()), all = [];
+  for (const e of cache.values()) for (const x of realTodos(e)) if (!x.t.d) all.push({ k: e.date, i: x.i, t: x.t });
+  const cats = [...new Set(all.map(x => x.t.c).filter(Boolean))].sort(), none = all.filter(x => !x.t.c).length;
+  if (catFilter && catFilter !== '__none' && !cats.includes(catFilter)) catFilter = '';
+  const chips = [['', `전체 ${all.length}`], ...cats.map(c => [c, `${c} ${all.filter(x => x.t.c === c).length}`])];
+  if (none && cats.length) chips.push(['__none', `미분류 ${none}`]);
+  $('pendChips').innerHTML = chips.map(([v, n]) => `<span class="chip${catFilter === v ? ' on' : ''}" data-v="${esc(v)}">${esc(n)}</span>`).join('');
+  const list = all.filter(x => !catFilter || (catFilter === '__none' ? !x.t.c : x.t.c === catFilter)).sort((p, q) => (q.t.s ? 1 : 0) - (p.t.s ? 1 : 0) || p.k.localeCompare(q.k));
+  $('pendList').innerHTML = list.map(x => {
+    const [y, m, d] = x.k.split('-').map(Number), n = Math.round((new Date(y, m - 1, d) - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5);
+    const when = n === 0 ? '오늘' : n < 0 ? `${-n}일 지남` : `D-${n}`;
+    return tline(x.k, x.i, x.t, `<small class="dl${n < 0 ? ' late' : ''}">${m}/${d} (${DOW[new Date(y, m - 1, d).getDay()]}) · ${when}</small>`);
+  }).join('') || '<p class="hint">미완료 할 일이 없어요 🎉</p>';
+}
+async function toggleTodo(k, i, done) {
+  const e = await DB.get(k); if (!e || e.deleted || !e.todos?.[i]) return;
+  e.todos[i].d = done; e.updated = Date.now(); await DB.put(e); await reload();
+  clearTimeout(syncTimer); syncTimer = setTimeout(() => Sync.run(true), 4000);
+}
+function bindTodoLists(root, rerender) {
+  root.addEventListener('change', async ev => { const r = ev.target.closest('.wt'); if (!r) return; await toggleTodo(r.dataset.d, +r.dataset.i, ev.target.checked); rerender(); });
+  root.addEventListener('click', ev => { if (ev.target.matches('input')) return; const k = ev.target.closest('.wh,.wt')?.dataset.d; if (k) openEditor(k); });
+}
+bindTodoLists($('weekList'), renderWeek); bindTodoLists($('pendList'), renderPending);
+$('wkPrev').onclick = () => { weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() - 7); renderWeek(); };
+$('wkNext').onclick = () => { weekStart = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7); renderWeek(); };
+$('wkToday').onclick = () => { weekStart = startOfWeek(new Date()); renderWeek(); };
+$('pendChips').addEventListener('click', ev => { const c = ev.target.closest('.chip'); if (c) { catFilter = c.dataset.v; renderPending(); } });
+
+/* ---------- 기념일 ---------- */
+/* 음력 → 양력 변환 (브라우저 내장 음력 달력 사용) */
+const LF = new Intl.DateTimeFormat('en-u-ca-chinese', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+const lunarTables = new Map();
+function lunarTable(Z) {
+  if (lunarTables.has(Z)) return lunarTables.get(Z);
+  const t = new Map();
+  for (const d = new Date(Date.UTC(Z, 0, 1)); d.getUTCFullYear() === Z; d.setUTCDate(d.getUTCDate() + 1)) {
+    const p = Object.fromEntries(LF.formatToParts(d).map(x => [x.type, x.value]));
+    t.set(`${p.relatedYear}|${p.month}|${p.day}`, d.toISOString().slice(0, 10));
+  }
+  lunarTables.set(Z, t); return t;
+}
+function lunarToSolar(ly, m, d, leap) {
+  const one = (mm, dd) => { const k = `${ly}|${mm}|${dd}`; return lunarTable(ly).get(k) || lunarTable(ly + 1).get(k) || null; };
+  const find = mm => one(mm, d) || (d === 30 ? one(mm, 29) : null);
+  return (leap && find(m + 'bis')) || find('' + m);
+}
+/* 해당 양력 연도 Z 안에서 기념일이 오는 양력 날짜들 */
+function annSolarList(a, Z) {
+  if (a.calendar === 'lunar' && a.lunar) {
+    const L = a.lunar, out = [];
+    for (const ly of a.repeat ? [Z - 1, Z] : [L.y]) {
+      if (ly < L.y) continue;
+      const s = lunarToSolar(ly, L.m, L.d, L.leap);
+      if (s && s.startsWith(String(Z))) out.push(s);
+    }
+    return out;
+  }
+  if (a.repeat) return Z >= +a.ymd.slice(0, 4) ? [`${Z}-${a.ymd.slice(5)}`] : [];
+  return a.ymd.startsWith(String(Z)) ? [a.ymd] : [];
+}
+const annHit = (a, k) => annSolarList(a, +k.slice(0, 4)).includes(k);
+function annOn(k) { return anns.some(a => annHit(a, k)); }
+function annNames(k) { return anns.filter(a => annHit(a, k)).map(a => a.name); }
+function annInfo(a) {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const t0s = ymd(t0), Y = t0.getFullYear();
+  let solar = a.ymd, years = 0;
+  const lun = a.calendar === 'lunar' && a.lunar;
+  if (a.repeat && lun) {
+    let best = null, bestY = lun.y;
+    for (const ly of [Y - 1, Y, Y + 1]) {
+      if (ly < lun.y) continue;
+      const s = lunarToSolar(ly, lun.m, lun.d, lun.leap);
+      if (s && s >= t0s && (!best || s < best)) { best = s; bestY = ly; }
+    }
+    solar = best || a.ymd; years = bestY - lun.y;
+  } else if (a.repeat) {
+    const best = [Y, Y + 1].flatMap(z => annSolarList(a, z)).filter(s => s >= t0s).sort()[0];
+    solar = best || a.ymd; years = +solar.slice(0, 4) - +a.ymd.slice(0, 4);
+  } else if (lun) solar = lunarToSolar(lun.y, lun.m, lun.d, lun.leap) || a.ymd;
+  const [y, m, d] = solar.split('-').map(Number);
+  return { days: Math.round((new Date(y, m - 1, d) - t0) / 864e5), years, solar };
+}
+/* 일기 화면의 그날 기념일 안내 */
+function annDetail(a, k) {
+  const Z = +k.slice(0, 4), L = a.calendar === 'lunar' && a.lunar;
+  let years = 0;
+  if (a.repeat) {
+    if (L) { for (const ly of [Z - 1, Z]) if (ly >= L.y && lunarToSolar(ly, L.m, L.d, L.leap) === k) years = ly - L.y; }
+    else years = Z - +a.ymd.slice(0, 4);
+  }
+  const when = L ? ` · 음력 ${L.m}월 ${L.d}일${L.leap ? '(윤)' : ''}` : '';
+  return `<div>🎉 <b>${esc(a.name)}</b>${when}${years > 0 ? ` · ${years}주년` : ''}</div>`;
+}
+const iera = s => { const c = s.trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 0 ? '예요' : '이에요'; };
+function renderAnnNote(k) {
+  const [y, m, d] = k.split('-').map(Number), tmr = ymd(new Date(y, m - 1, d + 1));
+  const today = anns.filter(a => annHit(a, k)).map(a => annDetail(a, k));
+  const before = anns.filter(a => annHit(a, tmr)).map(a => `<div>🎉 내일은 <b>${esc(a.name)}</b>${iera(a.name)}</div>`);
+  $('annNote').innerHTML = today.concat(before).join('');
+  $('annNote').classList.toggle('hidden', !today.length && !before.length);
+}
+function renderAnn() {
+  const list = anns.map(a => ({ a, ...annInfo(a) })).sort((x, y) => (x.days < 0) - (y.days < 0) || (x.days >= 0 ? x.days - y.days : y.days - x.days));
+  $('annList').innerHTML = list.map(({ a, days, years, solar }) => {
+    const dd = days === 0 ? 'D-Day' : days > 0 ? `D-${days}` : `D+${-days}`;
+    const L = a.calendar === 'lunar' && a.lunar, when = L ? `음력 ${L.m}월 ${L.d}일${L.leap ? '(윤)' : ''} → 양력 ${solar}` : solar;
+    return `<div class="item${days < 0 ? ' pastann' : ''}" data-id="${a.date}"><span class="dd">${dd}</span><b>🎉 ${esc(a.name)}</b><small>${when}${a.repeat ? ' · 매년' : ''}${years > 0 ? ` · ${years}주년` : ''}${a.alarm ? ' · ⏰ 전날 오전 9시' : ''}</small></div>`;
+  }).join('') || '<p class="hint">아직 기념일이 없어요. 오른쪽 위 "+ 추가"를 눌러 생일이나 기념일을 적어 보세요.</p>';
+  $('annList').querySelectorAll('.item').forEach(i => i.onclick = () => openAnn(anns.find(a => a.date === i.dataset.id)));
+}
+let annCur = null;
+{
+  const Y = new Date().getFullYear();
+  $('lyY').innerHTML = Array.from({ length: 106 }, (_, i) => Y + 5 - i).map(y => `<option value="${y}">${y}</option>`).join('');
+  $('lyM').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+  $('lyD').innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+}
+const annIsLunar = () => document.querySelector('input[name=annCal]:checked').value === 'lunar';
+function annLunarVal() { return { y: +$('lyY').value, m: +$('lyM').value, d: +$('lyD').value, leap: $('lyLeap').checked }; }
+function annCalMode() {
+  const lu = annIsLunar();
+  $('annDate').classList.toggle('hidden', lu); $('annLunar').classList.toggle('hidden', !lu); $('annConv').classList.toggle('hidden', !lu);
+  if (lu) { const L = annLunarVal(), s = lunarToSolar(L.y, L.m, L.d, L.leap); $('annConv').textContent = s ? `→ 양력 ${s}` : '이 해에는 없는 날짜예요'; }
+}
+document.querySelectorAll('input[name=annCal],#lyY,#lyM,#lyD,#lyLeap').forEach(x => x.onchange = annCalMode);
+function openAnn(a) {
+  annCur = a || null;
+  $('annTitle').textContent = a ? '기념일 고치기' : '기념일 추가';
+  $('annName').value = a ? a.name : ''; $('annDate').value = a ? a.ymd : ymd(new Date());
+  const L = a && a.calendar === 'lunar' && a.lunar, Y = new Date().getFullYear();
+  document.querySelector(`input[name=annCal][value=${L ? 'lunar' : 'solar'}]`).checked = true;
+  $('lyY').value = L ? L.y : Y; $('lyM').value = L ? L.m : 1; $('lyD').value = L ? L.d : 1; $('lyLeap').checked = L ? !!L.leap : false;
+  annCalMode();
+  $('annRepeat').checked = a ? !!a.repeat : true; $('annAlarm').checked = a ? !!a.alarm : true;
+  $('annDel').classList.toggle('hidden', !a); $('annModal').classList.remove('hidden');
+}
+$('annAdd').onclick = () => openAnn(null);
+$('annCancel').onclick = () => $('annModal').classList.add('hidden');
+$('annSave').onclick = async () => {
+  const name = $('annName').value.trim(), lu = annIsLunar(), L = annLunarVal();
+  const d = lu ? lunarToSolar(L.y, L.m, L.d, L.leap) : $('annDate').value;
+  if (!name || !d) { toast(!name ? '이름을 적어 주세요' : '날짜를 확인해 주세요'); return; }
+  await DB.put({ date: annCur ? annCur.date : 'ann-' + Date.now().toString(36), kind: 'ann', name, ymd: d, calendar: lu ? 'lunar' : 'solar', lunar: lu ? L : null, repeat: $('annRepeat').checked, alarm: $('annAlarm').checked, deleted: false, updated: Date.now() });
+  $('annModal').classList.add('hidden'); await reload(); renderAnn(); renderCal(); Sync.run(true);
+};
+$('annDel').onclick = async () => {
+  if (!annCur || !confirm('이 기념일을 삭제할까요?')) return;
+  await DB.put({ date: annCur.date, kind: 'ann', deleted: true, updated: Date.now(), name: '', ymd: '' });
+  $('annModal').classList.add('hidden'); await reload(); renderAnn(); renderCal(); Sync.run(true);
+};
+
+/* ---------- 알람 시간 고르기 ---------- */
+function alarmLabel(a) {
+  if (!a) return '알람';
+  const [h, m] = a.split(':').map(Number);
+  return `알람 ${h >= 12 ? '오후' : '오전'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`;
+}
+$('pkH').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+$('pkM').innerHTML = Array.from({ length: 60 }, (_, i) => `<option value="${i}">${pad2(i)}</option>`).join('');
+let pkIdx = 0;
+function openPicker(i) {
+  pkIdx = i;
+  const a = cur.todos[i].a, now = new Date();
+  const [h, m] = a ? a.split(':').map(Number) : [(now.getHours() + 1) % 24, 0];
+  $('pkAp').value = h >= 12 ? 'pm' : 'am'; $('pkH').value = h % 12 || 12; $('pkM').value = m;
+  $('pkOff').classList.toggle('hidden', !a);
+  $('picker').classList.remove('hidden');
+}
+function setAlarm(a) { cur.todos[pkIdx].a = a; $('picker').classList.add('hidden'); renderTodos(); if (a) askNotify(); autoSave(); }
+$('pkOk').onclick = () => setAlarm(`${pad2(($('pkH').value % 12) + ($('pkAp').value === 'pm' ? 12 : 0))}:${pad2(+$('pkM').value)}`);
+$('pkOff').onclick = () => setAlarm('');
+$('pkCancel').onclick = () => $('picker').classList.add('hidden');
+
+/* ---------- 알람 (앱이 열려 있는 동안) ---------- */
+function askNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch {} }
+function beep() {
+  try {
+    const A = new (window.AudioContext || window.webkitAudioContext)(), t0 = A.currentTime;
+    [0, .25, .5].forEach(d => { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(A.destination); o.start(t0 + d); o.stop(t0 + d + .15); });
+  } catch {}
+}
+function ring(date, text, time) {
+  beep(); try { navigator.vibrate?.([200, 100, 200]); } catch {}
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification('⏰ ' + time, { body: text }); } catch {}
+  $('alarmText').textContent = `${time}  ${text}`; $('alarm').classList.remove('hidden');
+  $('alarmSnooze').onclick = () => { $('alarm').classList.add('hidden'); setTimeout(() => ring(date, text, time), 10 * 60000); };
+}
+$('alarmOk').onclick = () => $('alarm').classList.add('hidden');
+function checkAlarms() {
+  if (Lock.enabled() && !$('lock').classList.contains('hidden')) return;
+  const now = new Date(), today = ymd(now), e = cache.get(today);
+  let fired = {}; try { fired = JSON.parse(ls.get('fired', '{}')); } catch {}
+  for (const k of Object.keys(fired)) if (k.slice(0, 10) < today) delete fired[k];
+  if (e) (e.todos || []).forEach((t, i) => {
+    if (!t.a || t.d || !t.t.trim()) return;
+    const [h, m] = t.a.split(':').map(Number), diff = now - new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+    const key = `${today}|${i}|${t.a}|${t.t}`;
+    if (diff >= 0 && diff < 10 * 60000 && !fired[key]) { fired[key] = 1; ring(today, t.t, t.a); }
+  });
+  const tmr = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+  for (const a of anns) { // 기념일 전날 오전 9시 이후 처음 한 번
+    if (!a.alarm || !annHit(a, tmr) || now.getHours() < 9) continue;
+    const key = `${today}|ann|${a.date}`;
+    if (!fired[key]) { fired[key] = 1; ring(today, '🎉 내일 ' + a.name, '오전 9시'); }
+  }
+  ls.set('fired', JSON.stringify(fired));
+}
+setInterval(checkAlarms, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAlarms(); });
 
 /* ---------- 비밀번호 잠금 ---------- */
 const Lock = {
@@ -268,7 +565,7 @@ const Sync = {
       await this.auth(!!interactive);
       const remote = new Map((await this.list()).map(f => [f.name, f]));
       const local = new Map((await DB.all()).map(e => [e.date, e]));
-      const dates = new Set([...local.keys(), ...[...remote.keys()].map(n => n.slice(2, 12))]);
+      const dates = new Set([...local.keys(), ...[...remote.keys()].map(n => n.slice(2, -5))]);
       let up = 0, down = 0;
       for (const d of dates) {
         const l = local.get(d), f = remote.get(`e_${d}.json`), rt = f ? Date.parse(f.modifiedTime) : 0;
