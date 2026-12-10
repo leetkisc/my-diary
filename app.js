@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '24';
+const APP_V = '25';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -83,6 +83,7 @@ function renderCal() {
   const list = [...cache.values()].filter(e => e.date.startsWith(`${viewY}-${pad2(viewM + 1)}`)).sort((a, b) => b.date.localeCompare(a.date));
   $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">이 달에는 아직 기록이 없어요. 날짜를 눌러 적어 보세요.</p>';
   bindItems($('dayList'));
+  if (window.fitScreen) window.fitScreen();
 }
 const realTodos = e => (e?.todos || []).map((t, i) => ({ t, i })).filter(x => x.t.t && x.t.t.trim());
 function todoStat(e) { const l = realTodos(e); const open = l.filter(x => !x.t.d).length; return { n: l.length, open, done: l.length - open }; }
@@ -750,6 +751,11 @@ $('verTag').textContent = 'v' + APP_V;
 /* 큰 화면(PC)에서 ?fit=1 로 열면 폰 화면 모양을 세로 높이에 맞춰 확대 */
 if (/[?&]fit=1/.test(location.search)) {
   document.body.classList.add('fit');
-  const fit = () => { document.documentElement.style.zoom = Math.max(0.6, Math.min(innerHeight / 875, innerWidth / 480)); };
-  fit(); addEventListener('resize', fit);
+  // 보이는 달의 줄 수에 맞춰 달력 화면이 세로를 가득 채우게 함(5줄 기준 높이 790, 줄마다 +85)
+  window.fitScreen = () => {
+    const y = typeof viewY === 'number' ? viewY : new Date().getFullYear(), m = typeof viewM === 'number' ? viewM : new Date().getMonth();
+    const rows = Math.ceil((new Date(y, m, 1).getDay() + new Date(y, m + 1, 0).getDate()) / 7);
+    document.documentElement.style.zoom = Math.max(0.6, Math.min(innerHeight / (790 + (rows - 5) * 85), innerWidth / 480));
+  };
+  window.fitScreen(); addEventListener('resize', window.fitScreen);
 }
