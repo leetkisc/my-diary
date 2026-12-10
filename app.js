@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '31';
+const APP_V = '32';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -101,7 +101,7 @@ function renderCal() {
     const cls = st.open ? (k < today ? ' open late' : ' open') : st.n ? ' alldone' : '';
     const badge = st.open ? `<i class="bd">${st.open}</i>` : st.n ? '<i class="bd ok">✓</i>' : '';
     const hn = holidays(viewY).get(k), dc = dayClass(k);
-    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${dc ? ' ' + dc : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${hn ? `<span class="an-n hn">${esc(holShort(hn))}</span>` : ''}${an.length ? `<span class="an-n">${esc(an[0])}</span>` : ''}</button>`;
+    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${dc ? ' ' + dc : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${hn ? `<span class="an-n hn">${esc(holShort(hn))}</span>` : ''}${an.length ? `<span class="an-n an-i">🎉</span>` : ''}</button>`;
   }
   $('grid').innerHTML = h;
   $('legend').innerHTML = '<i style="background:#ffe9bf">미완료 할 일 있음</i><i style="background:#ffd8d2">지난 날 미완료</i><i style="background:#d9f0d6">모두 완료 ✓</i>';

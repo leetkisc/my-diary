@@ -212,3 +212,5 @@ html,body{background:var(--paper)}
 .calico{position:relative;display:inline-block;width:24px;height:25px;border:1.5px solid #c9b48c;border-radius:5px;background:#fff;overflow:hidden;vertical-align:middle;flex:none}
 .calico i{position:absolute;left:0;right:0;top:0;height:7px;background:#e0514a}
 .calico u{position:absolute;left:0;right:0;top:7px;bottom:0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-style:normal;font-weight:800;font-size:.8rem;color:#4a3426;line-height:1}
+
+.cell .an-n.an-i{font-size:1.05rem;line-height:1;bottom:3px}
