@@ -102,7 +102,7 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
 .pad button{height:56px;font-size:1.4rem}
 
-@media (max-width:480px){#app{margin:0 0 calc(84px + env(safe-area-inset-bottom));border-radius:0;padding:14px 12px 24px 46px;min-height:100vh}#app::before{left:4px}#app::after{left:-8px}}
+@media (max-width:480px){#app{margin:0 0 calc(84px + env(safe-area-inset-bottom));border-radius:0;padding:14px 8px 24px 34px;min-height:100vh}#app::before{left:1px}#app::after{left:-12px}.week,.grid{gap:3px}.cell{font-size:1.25rem;border-radius:7px}}
 
 /* 업무용 할 일 */
 .todo{border-bottom:1px solid var(--line);padding:6px 0 8px}
@@ -124,7 +124,7 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .cell.open{background:#ffe9bf}
 .cell.open.late{background:#ffd8d2}
 .cell.alldone{background:#d9f0d6}
-.cell .bd{position:absolute;top:2px;right:3px;min-width:17px;height:17px;border-radius:9px;background:#e8893f;color:#fff;font-size:.68rem;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.cell .bd{position:absolute;top:-4px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#e8893f;color:#fff;font-size:.68rem;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px}
 .cell.late .bd{background:#d0504a}
 .cell .bd.ok{background:#4aa35b}
 
@@ -147,3 +147,7 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 
 /* 아래 버튼 6개 */
 .tabs button{font-size:1.15rem}.tabs button span{font-size:.72rem}
+
+.annalarm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.annalarm button.at{font-size:.9rem;padding:2px 12px;border-radius:14px;background:#fff;color:var(--sub);border:1.5px dashed var(--line);white-space:nowrap}
+.annalarm button.at.set{background:#ffe9a8;color:var(--ink);border:1.5px solid #e6c45a}

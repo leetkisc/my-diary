@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '8';
+const APP_V = '10';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -358,11 +358,13 @@ function renderAnn() {
   $('annList').innerHTML = list.map(({ a, days, years, solar }) => {
     const dd = days === 0 ? 'D-Day' : days > 0 ? `D-${days}` : `D+${-days}`;
     const L = a.calendar === 'lunar' && a.lunar, when = L ? `음력 ${L.m}월 ${L.d}일${L.leap ? '(윤)' : ''} → 양력 ${solar}` : solar;
-    return `<div class="item${days < 0 ? ' pastann' : ''}" data-id="${a.date}"><span class="dd">${dd}</span><b>🎉 ${esc(a.name)}</b><small>${when}${a.repeat ? ' · 매년' : ''}${years > 0 ? ` · ${years}주년` : ''}${a.alarm ? ' · ⏰ 전날 오전 9시' : ''}</small></div>`;
+    return `<div class="item${days < 0 ? ' pastann' : ''}" data-id="${a.date}"><span class="dd">${dd}</span><b>🎉 ${esc(a.name)}</b><small>${when}${a.repeat ? ' · 매년' : ''}${years > 0 ? ` · ${years}주년` : ''}${a.alarm ? ' · ⏰ 전날 ' + timeText(a.alarmTime || '09:00') : ''}</small></div>`;
   }).join('') || '<p class="hint">아직 기념일이 없어요. 오른쪽 위 "+ 추가"를 눌러 생일이나 기념일을 적어 보세요.</p>';
   $('annList').querySelectorAll('.item').forEach(i => i.onclick = () => openAnn(anns.find(a => a.date === i.dataset.id)));
 }
-let annCur = null;
+let annCur = null, annTimeVal = '09:00';
+const timeText = a => { const [h, m] = a.split(':').map(Number); return `${h >= 12 ? '오후' : '오전'} ${h % 12 || 12}시${m ? ` ${m}분` : ''}`; };
+function showAnnTime() { $('annTime').textContent = timeText(annTimeVal); $('annTime').classList.toggle('set', $('annAlarm').checked); }
 {
   const Y = new Date().getFullYear();
   $('lyY').innerHTML = Array.from({ length: 106 }, (_, i) => Y + 5 - i).map(y => `<option value="${y}">${y}</option>`).join('');
@@ -391,16 +393,18 @@ function openAnn(a) {
   document.querySelector(`input[name=annCal][value=${L ? 'lunar' : 'solar'}]`).checked = true;
   $('lyY').value = L ? L.y : Y; $('lyM').value = L ? L.m : 1; $('lyD').value = L ? L.d : 1; $('lyLeap').checked = L ? !!L.leap : false;
   annCalMode();
-  $('annRepeat').checked = a ? !!a.repeat : true; $('annAlarm').checked = a ? !!a.alarm : true;
+  $('annRepeat').checked = a ? !!a.repeat : true; $('annAlarm').checked = a ? !!a.alarm : true; annTimeVal = (a && a.alarmTime) || '09:00'; showAnnTime();
   $('annDel').classList.toggle('hidden', !a); $('annModal').classList.remove('hidden');
 }
 $('annAdd').onclick = () => openAnn(null);
+$('annAlarm').onchange = showAnnTime;
+$('annTime').onclick = () => openPickerFor(annTimeVal, v => { if (v) { annTimeVal = v; $('annAlarm').checked = true; } else $('annAlarm').checked = false; showAnnTime(); });
 $('annCancel').onclick = () => $('annModal').classList.add('hidden');
 $('annSave').onclick = async () => {
   const name = $('annName').value.trim(), lu = annIsLunar(), L = annLunarVal();
   const d = lu ? lunarToSolar(L.y, L.m, L.d, L.leap) : $('annDate').value;
   if (!name || !d) { toast(!name ? '이름을 적어 주세요' : '날짜를 확인해 주세요'); return; }
-  await DB.put({ date: annCur ? annCur.date : 'ann-' + Date.now().toString(36), kind: 'ann', name, ymd: d, calendar: lu ? 'lunar' : 'solar', lunar: lu ? L : null, repeat: $('annRepeat').checked, alarm: $('annAlarm').checked, deleted: false, updated: Date.now() });
+  await DB.put({ date: annCur ? annCur.date : 'ann-' + Date.now().toString(36), kind: 'ann', name, ymd: d, calendar: lu ? 'lunar' : 'solar', lunar: lu ? L : null, repeat: $('annRepeat').checked, alarm: $('annAlarm').checked, alarmTime: annTimeVal, deleted: false, updated: Date.now() });
   $('annModal').classList.add('hidden'); await reload(); renderAnn(); renderCal(); Sync.run(true);
 };
 $('annDel').onclick = async () => {
@@ -417,16 +421,18 @@ function alarmLabel(a) {
 }
 $('pkH').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
 $('pkM').innerHTML = Array.from({ length: 60 }, (_, i) => `<option value="${i}">${pad2(i)}</option>`).join('');
-let pkIdx = 0;
+let pkCb = null;
 function openPicker(i) {
-  pkIdx = i;
-  const a = cur.todos[i].a, now = new Date();
+  openPickerFor(cur.todos[i].a, a => { cur.todos[i].a = a; renderTodos(); if (a) askNotify(); autoSave(); });
+}
+function openPickerFor(a, cb) {
+  pkCb = cb; const now = new Date();
   const [h, m] = a ? a.split(':').map(Number) : [(now.getHours() + 1) % 24, 0];
   $('pkAp').value = h >= 12 ? 'pm' : 'am'; $('pkH').value = h % 12 || 12; $('pkM').value = m;
   $('pkOff').classList.toggle('hidden', !a);
   $('picker').classList.remove('hidden');
 }
-function setAlarm(a) { cur.todos[pkIdx].a = a; $('picker').classList.add('hidden'); renderTodos(); if (a) askNotify(); autoSave(); }
+function setAlarm(a) { $('picker').classList.add('hidden'); if (pkCb) pkCb(a); }
 $('pkOk').onclick = () => setAlarm(`${pad2(($('pkH').value % 12) + ($('pkAp').value === 'pm' ? 12 : 0))}:${pad2(+$('pkM').value)}`);
 $('pkOff').onclick = () => setAlarm('');
 $('pkCancel').onclick = () => $('picker').classList.add('hidden');
@@ -458,10 +464,11 @@ function checkAlarms() {
     if (diff >= 0 && diff < 10 * 60000 && !fired[key]) { fired[key] = 1; ring(today, t.t, t.a); }
   });
   const tmr = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-  for (const a of anns) { // 기념일 전날 오전 9시 이후 처음 한 번
-    if (!a.alarm || !annHit(a, tmr) || now.getHours() < 9) continue;
+  for (const a of anns) { // 기념일 전날 정한 시각 이후 처음 한 번
+    const at = a.alarmTime || '09:00', [ah, am] = at.split(':').map(Number);
+    if (!a.alarm || !annHit(a, tmr) || now < new Date(now.getFullYear(), now.getMonth(), now.getDate(), ah, am)) continue;
     const key = `${today}|ann|${a.date}`;
-    if (!fired[key]) { fired[key] = 1; ring(today, '🎉 내일 ' + a.name, '오전 9시'); }
+    if (!fired[key]) { fired[key] = 1; ring(today, '🎉 내일 ' + a.name, timeText(at)); }
   }
   ls.set('fired', JSON.stringify(fired));
 }
@@ -483,8 +490,8 @@ async function scheduleNative() {
     }
     for (let i = 0; i < 60; i++) {
       const n = new Date(); n.setDate(n.getDate() + i);
-      const k = ymd(n), prev = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1, 9, 0);
-      for (const a of anns) if (a.alarm && annHit(a, k)) add(prev, '🎉 내일', a.name);
+      const k = ymd(n);
+      for (const a of anns) if (a.alarm && annHit(a, k)) { const [ah, am] = (a.alarmTime || '09:00').split(':').map(Number); add(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1, ah, am), '🎉 내일', a.name); }
     }
     list.sort((a, b) => a.schedule.at - b.schedule.at); list.forEach((x, i) => x.id = i + 1);
     if (list.length) await P.schedule({ notifications: list });
