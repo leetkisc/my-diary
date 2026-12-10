@@ -1,4 +1,5 @@
 'use strict';
+const APP_V = '7';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -287,7 +288,7 @@ function lunarTable(Z) {
   const t = new Map();
   for (const d = new Date(Date.UTC(Z, 0, 1)); d.getUTCFullYear() === Z; d.setUTCDate(d.getUTCDate() + 1)) {
     const p = Object.fromEntries(LF.formatToParts(d).map(x => [x.type, x.value]));
-    t.set(`${p.relatedYear}|${p.month}|${p.day}`, d.toISOString().slice(0, 10));
+    t.set(`${p.relatedYear || p.year}|${p.month}|${p.day}`, d.toISOString().slice(0, 10));
   }
   lunarTables.set(Z, t); return t;
 }
@@ -373,8 +374,8 @@ function annLunarVal() { return { y: +$('lyY').value, m: +$('lyM').value, d: +$(
 function lunarDebug(L) {
   try {
     const t = lunarTable(L.y), p = LF.formatToParts(new Date(Date.UTC(L.y, 9, 12))).map(x => x.type[0] + x.value).join(',');
-    return ' [점검: 달력=' + LF.resolvedOptions().calendar + ' 칸수=' + t.size + ' 예=' + p + ']';
-  } catch (e) { return ' [점검 오류: ' + e.message + ']'; }
+    return ' [v'+APP_V+' 점검: 달력=' + LF.resolvedOptions().calendar + ' 칸수=' + t.size + ' 예=' + p + ']';
+  } catch (e) { return ' [v'+APP_V+' 점검 오류: ' + e.message + ']'; }
 }
 function annCalMode() {
   const lu = annIsLunar();
@@ -625,3 +626,5 @@ $('syncSave').onclick = () => Sync.run(false, !ls.get('gLinked'));
   if (Lock.enabled()) Lock.open('unlock', '비밀번호를 입력하세요', () => Sync.run(true)); else Sync.run(true);
   window.addEventListener('online', () => Sync.run(true));
 })();
+
+$('verTag').textContent = 'v' + APP_V;
