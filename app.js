@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '25';
+const APP_V = '26';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -80,8 +80,9 @@ function renderCal() {
   $('grid').innerHTML = h;
   $('legend').innerHTML = '<i style="background:#ffe9bf">미완료 할 일 있음</i><i style="background:#ffd8d2">지난 날 미완료</i><i style="background:#d9f0d6">모두 완료 ✓</i>';
   $('grid').querySelectorAll('.cell[data-d]').forEach(c => c.onclick = () => { selDate = c.dataset.d; openEditor(selDate); });
-  const list = [...cache.values()].filter(e => e.date.startsWith(`${viewY}-${pad2(viewM + 1)}`)).sort((a, b) => b.date.localeCompare(a.date));
-  $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">이 달에는 아직 기록이 없어요. 날짜를 눌러 적어 보세요.</p>';
+  // 오늘과 앞으로의 기록만, 가까운 날부터 최대 7개 (지난 날은 달력 칸이나 검색으로 봄)
+  const list = [...cache.values()].filter(e => e.date >= today).sort((x, y) => x.date.localeCompare(y.date)).slice(0, 7);
+  $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">오늘 이후 기록이 없어요. 날짜를 눌러 적어 보세요.</p>';
   bindItems($('dayList'));
   if (window.fitScreen) window.fitScreen();
 }
