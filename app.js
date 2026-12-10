@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '29';
+const APP_V = '30';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -57,13 +57,24 @@ function navSync(id) {
   if (id !== 'v-cal') { if (!(history.state && history.state.sub)) history.pushState({ sub: 1 }, ''); }
   else if (history.state && history.state.sub) { navSkip++; history.back(); }
 }
+async function goBackOne() { // 한 단계 뒤로. 더 갈 곳이 없으면(달력) false
+  const open = ['annModal', 'bookModal', 'picker'].map($).find(m => m && !m.classList.contains('hidden'));
+  if (open) { open.classList.add('hidden'); return true; }
+  if (!$('v-edit').classList.contains('hidden')) { await flushSave(); backToList(); clearTimeout(syncTimer); Sync.run(true); return true; }
+  if ($('v-cal').classList.contains('hidden')) { show('v-cal'); renderCal(); return true; }
+  return false;
+}
 addEventListener('popstate', async () => {
   if (navSkip) { navSkip--; return; }
   const open = ['annModal', 'bookModal', 'picker'].map($).find(m => m && !m.classList.contains('hidden'));
-  if (open) { open.classList.add('hidden'); history.pushState({ sub: 1 }, ''); return; }
-  if (!$('v-edit').classList.contains('hidden')) { await flushSave(); backToList(); clearTimeout(syncTimer); Sync.run(true); return; }
-  if ($('v-cal').classList.contains('hidden')) { show('v-cal'); renderCal(); }
+  if (open) history.pushState({ sub: 1 }, '');
+  await goBackOne();
 });
+/* 앱(APK)에서는 기기 뒤로가기 버튼을 직접 받아 처리 */
+{
+  const AP = window.Capacitor?.Plugins?.App;
+  if (AP && AP.addListener) AP.addListener('backButton', async () => { if (!(await goBackOne())) AP.exitApp(); });
+}
 function show(id, kind = '') {
   if (id !== 'v-edit') { lastView = id; lastKind = kind; }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== id));
