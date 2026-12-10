@@ -204,3 +204,7 @@ html,body{background:var(--paper)}
 .fit #app{min-height:0}
 
 .item small .dw{color:#d0504a;font-size:1.05rem;margin-right:2px}
+
+.item{position:relative}
+.item .ibd{position:absolute;top:-9px;right:-7px;min-width:28px;height:28px;border-radius:14px;background:#e8893f;color:#fff;font-size:.95rem;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px;box-shadow:0 1px 3px #0003}
+.item .ibd.ok{background:#4aa35b}

@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '27';
+const APP_V = '28';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -97,7 +97,8 @@ function itemHtml(e, q, word) {
   const hit = q ? realTodos(e).find(x => (x.t.t + ' ' + (x.t.c || '')).toLowerCase().includes(q.toLowerCase())) : null;
   const prog = st.n ? `<span class="mt" style="background:${st.open ? '#ffe9bf' : '#d9f0d6'}">할 일 ${st.done}/${st.n}</span>` : '';
   const body = e.body.replace(/\n/g, ' ').slice(0, 120);
-  return `<div class="item" data-d="${e.date}"><small>${word ? `<b class="dw">${word}</b> ` : ''}${e.date} ${prog} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b>${hit ? `<p>✔ ${hl(hit.t.t)}${hit.t.c ? ` · ${hl(hit.t.c)}` : ''}</p>` : ''}${body ? `<p>${hl(body)}</p>` : ''}</div>`;
+  const bd = st.open ? `<i class="ibd">${st.open}</i>` : st.n ? '<i class="ibd ok">✓</i>' : '';
+  return `<div class="item" data-d="${e.date}">${bd}<small>${word ? `<b class="dw">${word}</b> ` : ''}${e.date} ${prog} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b>${hit ? `<p>✔ ${hl(hit.t.t)}${hit.t.c ? ` · ${hl(hit.t.c)}` : ''}</p>` : ''}${body ? `<p>${hl(body)}</p>` : ''}</div>`;
 }
 function bindItems(root) { root.querySelectorAll('.item').forEach(i => i.onclick = () => openEditor(i.dataset.d)); }
 $('prevM').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderCal(); };
