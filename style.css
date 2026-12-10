@@ -187,3 +187,5 @@ body{padding-top:calc(46px + env(safe-area-inset-top))}
 .cell.blue,.wh b.blue,#editDate.blue{color:#3d6fb4}
 .cell.red,.wh b.red,#editDate.red{color:#d0504a}
 .cell .an-n.hn{font-size:.55rem;font-weight:400;color:#d0504a}
+.cell .an-n.hn{top:3px;bottom:auto;font-size:.6rem;font-weight:700;color:#d0504a}
+.cell.red:has(.hn),.cell.blue:has(.hn){padding-top:.9rem}
