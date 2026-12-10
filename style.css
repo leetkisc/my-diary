@@ -200,3 +200,5 @@ html,body{background:var(--paper)}
 .ln{display:flex;align-items:center;gap:8px;margin-top:6px}
 .ln>:first-child{flex:1;min-width:0;word-break:break-all;color:var(--ink);text-decoration:none}
 .ln .cp{flex:none;font-size:.85rem;padding:2px 12px;border-radius:12px;background:#fff;color:#8a4a2f;border:1.5px solid var(--line);white-space:nowrap}
+
+.fit #app{min-height:0}
