@@ -5,7 +5,7 @@ html,body{margin:0;min-height:100%;background:var(--desk);color:var(--ink);font-
 .hidden{display:none!important}
 
 /* 종이 한 장 + 왼쪽 스프링 */
-#app{position:relative;max-width:640px;margin:12px auto calc(84px + env(safe-area-inset-bottom));padding:16px 16px 24px 54px;background:var(--paper);border-radius:6px 14px 14px 6px;box-shadow:0 3px 12px rgba(80,55,30,.25),inset -2px 0 0 rgba(0,0,0,.03);min-height:calc(100vh - 110px)}
+#app{position:relative;max-width:640px;margin:12px auto calc(84px + env(safe-area-inset-bottom));padding:16px 16px 24px 16px;background:var(--paper);border-radius:6px 14px 14px 6px;box-shadow:0 3px 12px rgba(80,55,30,.25),inset -2px 0 0 rgba(0,0,0,.03);min-height:calc(100vh - 110px)}
 #app::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:30px;
   background:radial-gradient(circle at 15px 14px,#cdbd9f 0 5.5px,transparent 6.5px) 0 0/30px 28px repeat-y}
 #app::after{content:"";position:absolute;left:-4px;top:19px;bottom:10px;width:38px;border-radius:3px;pointer-events:none;
@@ -102,7 +102,7 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
 .pad button{height:56px;font-size:1.4rem}
 
-@media (max-width:480px){#app{margin:0 0 calc(84px + env(safe-area-inset-bottom));border-radius:0;padding:14px 8px 24px 34px;min-height:100vh}#app::before{left:1px}#app::after{left:-12px}.week,.grid{gap:3px}.cell{font-size:1.25rem;border-radius:7px}}
+@media (max-width:480px){#app{margin:0 0 calc(84px + env(safe-area-inset-bottom));border-radius:0;padding:14px 8px 24px 8px;min-height:100vh}.week,.grid{gap:3px}.cell{font-size:1.25rem;border-radius:7px}}
 
 /* 업무용 할 일 */
 .todo{border-bottom:1px solid var(--line);padding:6px 0 8px}
@@ -152,3 +152,6 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .annalarm button.at{font-size:.9rem;padding:2px 12px;border-radius:14px;background:#fff;color:var(--sub);border:1.5px dashed var(--line);white-space:nowrap}
 .annalarm button.at.set{background:#ffe9a8;color:var(--ink);border:1.5px solid #e6c45a}
 .cell{padding-top:.4rem}
+
+/* 스프링 제본 없앰 */
+#app::before,#app::after{display:none}
