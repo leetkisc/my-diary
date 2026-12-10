@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '17';
+const APP_V = '18';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -517,8 +517,14 @@ let books = { addr: [], pw: [], acct: [], memo: [] }, bookKind = 'addr', bookCur
 const bookVal = (it, k) => (it.d && it.d[k]) || '';
 function copyText(t, label) {
   const done = () => toast(label.replace(' 복사', '') + ' 복사했어요');
-  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done, () => toast('복사하지 못했어요'));
-  else { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch { toast('복사하지 못했어요'); } x.remove(); }
+  const old = () => { // 옛 방식: 임시 입력칸에 넣고 복사
+    const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', '');
+    x.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px';
+    document.body.appendChild(x); x.focus(); x.select(); x.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand('copy'); } catch {} x.remove(); return ok;
+  };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done, () => { if (old()) done(); else window.prompt('복사가 막혀 있어요. 아래 글자를 길게 눌러 복사하세요', t); });
+  else if (old()) done(); else window.prompt('복사가 막혀 있어요. 아래 글자를 길게 눌러 복사하세요', t);
 }
 function renderBook() {
   const B = BOOKS[bookKind], q = $('bookQ').value.trim().toLowerCase();
