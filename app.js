@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '21';
+const APP_V = '22';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -75,7 +75,7 @@ function renderCal() {
     const cls = st.open ? (k < today ? ' open late' : ' open') : st.n ? ' alldone' : '';
     const badge = st.open ? `<i class="bd">${st.open}</i>` : st.n ? '<i class="bd ok">✓</i>' : '';
     const hn = holidays(viewY).get(k), dc = dayClass(k);
-    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${dc ? ' ' + dc : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${hn ? `<span class="an-n hn">${esc(hn)}</span>` : ''}${an.length ? `<span class="an-n">${esc(an[0])}</span>` : ''}</button>`;
+    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${dc ? ' ' + dc : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${hn ? `<span class="an-n hn">${esc(holShort(hn))}</span>` : ''}${an.length ? `<span class="an-n">${esc(an[0])}</span>` : ''}</button>`;
   }
   $('grid').innerHTML = h;
   $('legend').innerHTML = '<i style="background:#ffe9bf">미완료 할 일 있음</i><i style="background:#ffd8d2">지난 날 미완료</i><i style="background:#d9f0d6">모두 완료 ✓</i>';
@@ -528,12 +528,14 @@ function holidays(Y) {
   Object.entries(HOL_TEMP).forEach(([k, n]) => { if (k.startsWith(String(Y))) m.set(k, n); });
   holCache.set(Y, m); return m;
 }
+const HOL_SHORT = { '설날 연휴': '설연휴', '추석 연휴': '추석연휴', '대체공휴일': '대체휴일', '부처님오신날': '부처님날', '임시공휴일': '임시휴일', '대통령 선거': '대선', '국회의원 선거': '총선' };
+const holShort = n => HOL_SHORT[n] || n;
 const dayClass = (k) => { const [y, mo, d] = k.split('-').map(Number), w = new Date(y, mo - 1, d).getDay(); return holidays(y).has(k) || w === 0 ? 'red' : w === 6 ? 'blue' : ''; };
 
 /* ---------- 주소록 · ID/PW · 계좌번호 · 기타 메모 ---------- */
 const BOOKS = {
-  addr: { t: '주소록', ph: '이름, 전화, 회사로 찾기', main: 'name', sub: ['phone', 'org'], copy: [['phone', '번호 복사']], tel: 'phone',
-    f: [['name', '이름'], ['phone', '전화번호', 'tel'], ['org', '회사 / 소속'], ['addr', '주소'], ['memo', '메모', 'area']] },
+  addr: { t: '주소록', ph: '이름, 전화, 회사로 찾기', main: 'name', sub: ['phone', 'org'], copy: [['phone', '번호 복사']],
+    f: [['name', '이름'], ['org', '회사 / 소속'], ['phone', '전화번호 1', 'tel'], ['phone2', '전화번호 2', 'tel'], ['phone3', '전화번호 3', 'tel'], ['addr', '주소'], ['memo', '메모', 'area']] },
   pw: { t: 'ID / PW', ph: '사이트 이름으로 찾기', main: 'site', sub: ['id'], copy: [['id', 'ID 복사'], ['pw', 'PW 복사']],
     f: [['site', '사이트 / 앱 이름'], ['id', '아이디'], ['pw', '비밀번호', 'secret'], ['memo', '메모', 'area']] },
   acct: { t: '계좌번호', ph: '은행, 예금주로 찾기', main: 'bank', sub: ['no', 'holder'], copy: [['no', '계좌번호 복사']],
@@ -563,6 +565,11 @@ function renderBook() {
     const sub = B.sub.map(k => bookVal(it, k)).filter(Boolean).join(' · ').replace(/\n/g, ' ').slice(0, 80);
     const acts = B.copy.filter(([k]) => bookVal(it, k)).map(([k, l]) => `<button type="button" class="cp" data-k="${k}" data-l="${l}">${l}</button>`).join('') +
       (B.tel && bookVal(it, B.tel) ? `<a class="cp tel" href="tel:${esc(bookVal(it, B.tel))}">📞 전화</a>` : '');
+    if (bookKind === 'addr') {
+      const ph = ['phone', 'phone2', 'phone3'].filter(k => bookVal(it, k)).map(k => `<div class="ln"><a class="tel" href="tel:${esc(bookVal(it, k))}">📞 ${esc(bookVal(it, k))}</a><button type="button" class="cp" data-k="${k}" data-l="번호 복사">복사</button></div>`).join('');
+      const ad = bookVal(it, 'addr') ? `<div class="ln"><span>📍 ${esc(bookVal(it, 'addr'))}</span><button type="button" class="cp" data-k="addr" data-l="주소 복사">복사</button></div>` : '';
+      return `<div class="item bk" data-id="${it.date}"><b>${esc(bookVal(it, 'name') || '(이름 없음)')}</b>${bookVal(it, 'org') ? `<p>${esc(bookVal(it, 'org'))}</p>` : ''}${ph}${ad}</div>`;
+    }
     return `<div class="item bk" data-id="${it.date}"><b>${esc(bookVal(it, B.main) || '(이름 없음)')}</b>${sub ? `<p>${esc(sub)}</p>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
   }).join('') || `<p class="hint">아직 없어요. 오른쪽 위 "+ 추가"를 눌러 적어 보세요.</p>`;
 }

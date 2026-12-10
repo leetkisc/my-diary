@@ -24,7 +24,7 @@ button.danger{color:#c4574f}
 
 .week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .week span{text-align:center;font-size:.95rem;color:var(--sub);padding:2px 0}
-.sun{color:#d0605a!important}.sat{color:#5a7fc8!important}
+.sun{color:#f02020!important}.sat{color:#1f6cff!important}
 .cell{aspect-ratio:1;border-radius:8px;background:transparent;border:1.5px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.1rem;position:relative;padding:0;color:var(--ink)}
 .cell.empty{border:none}
 .cell.has{border-style:solid;border-color:rgba(120,90,50,.18)}
@@ -102,7 +102,6 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
 .pad button{height:56px;font-size:1.4rem}
 
-@media (max-width:480px){#app{margin:0 0 calc(84px + env(safe-area-inset-bottom));border-radius:0;padding:14px 8px 24px 8px;min-height:100vh}.week,.grid{gap:3px}.cell{font-size:1.25rem;border-radius:7px}}
 
 /* 업무용 할 일 */
 .todo{border-bottom:1px solid var(--line);padding:6px 0 8px}
@@ -188,3 +187,16 @@ body{padding-top:calc(46px + env(safe-area-inset-top))}
 .cell.red,.wh b.red,#editDate.red{color:#d0504a}
 .cell .an-n.hn{font-size:.55rem;font-weight:400;color:#d0504a}
 .cell .an-n.hn{top:3px;bottom:auto;font-size:.6rem;font-weight:700;color:#d0504a}
+
+/* 폰·PC 같은 모양: 폭 480px 한 칸으로 가운데 */
+html,body{background:var(--paper)}
+#app{max-width:480px;margin:8px auto calc(84px + env(safe-area-inset-bottom));padding:14px 8px 24px;border-radius:0;box-shadow:none;min-height:100vh}
+.week,.grid{gap:3px}.cell{font-size:1.25rem;border-radius:7px}
+.topTabs,.tabs{max-width:480px;margin:0 auto;box-shadow:0 0 0 100vmax #f3e7d0;clip-path:inset(0 -100vmax)}
+/* 일요일·공휴일 빨강, 토요일 파랑 (더 밝고 진하게) */
+.cell.blue,.wh b.blue,#editDate.blue{color:#1f6cff;font-weight:700}
+.cell.red,.wh b.red,#editDate.red{color:#f02020;font-weight:700}
+.cell .an-n.hn{top:2px;font-size:.8rem;font-weight:700;color:#f02020;line-height:1}
+.ln{display:flex;align-items:center;gap:8px;margin-top:6px}
+.ln>:first-child{flex:1;min-width:0;word-break:break-all;color:var(--ink);text-decoration:none}
+.ln .cp{flex:none;font-size:.85rem;padding:2px 12px;border-radius:12px;background:#fff;color:#8a4a2f;border:1.5px solid var(--line);white-space:nowrap}
