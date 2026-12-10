@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '28';
+const APP_V = '29';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -51,12 +51,26 @@ async function reload() {
 /* ---------- 화면 전환 ---------- */
 let lastView = 'v-cal';
 let lastKind = '';
+/* 휴대폰 뒤로가기: 달력 말고 다른 화면이면 한 단계 뒤로(편집기는 저장 후 목록으로, 최종은 달력) */
+let navSkip = 0;
+function navSync(id) {
+  if (id !== 'v-cal') { if (!(history.state && history.state.sub)) history.pushState({ sub: 1 }, ''); }
+  else if (history.state && history.state.sub) { navSkip++; history.back(); }
+}
+addEventListener('popstate', async () => {
+  if (navSkip) { navSkip--; return; }
+  const open = ['annModal', 'bookModal', 'picker'].map($).find(m => m && !m.classList.contains('hidden'));
+  if (open) { open.classList.add('hidden'); history.pushState({ sub: 1 }, ''); return; }
+  if (!$('v-edit').classList.contains('hidden')) { await flushSave(); backToList(); clearTimeout(syncTimer); Sync.run(true); return; }
+  if ($('v-cal').classList.contains('hidden')) { show('v-cal'); renderCal(); }
+});
 function show(id, kind = '') {
   if (id !== 'v-edit') { lastView = id; lastKind = kind; }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== id));
   document.querySelectorAll('#tabs button, #topTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === id && (id !== 'v-book' || b.dataset.k === kind)));
   $('tabs').classList.toggle('hidden', id === 'v-edit'); $('topTabs').classList.toggle('hidden', id === 'v-edit');
   window.scrollTo(0, 0);
+  navSync(id);
 }
 document.querySelectorAll('#tabs button, #topTabs button').forEach(b => b.onclick = () => { show(b.dataset.v, b.dataset.k || ''); if (b.dataset.v === 'v-book') openBook(b.dataset.k); if (b.dataset.v === 'v-search') doSearch(); if (b.dataset.v === 'v-set') renderSettings(); if (b.dataset.v === 'v-ann') renderAnn(); if (b.dataset.v === 'v-week') renderWeek(); if (b.dataset.v === 'v-todo') renderPending(); });
 
