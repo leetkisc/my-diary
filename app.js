@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '7';
+const APP_V = '8';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -288,7 +288,7 @@ function lunarTable(Z) {
   const t = new Map();
   for (const d = new Date(Date.UTC(Z, 0, 1)); d.getUTCFullYear() === Z; d.setUTCDate(d.getUTCDate() + 1)) {
     const p = Object.fromEntries(LF.formatToParts(d).map(x => [x.type, x.value]));
-    t.set(`${p.relatedYear || p.year}|${p.month}|${p.day}`, d.toISOString().slice(0, 10));
+    t.set(`${p.relatedYear || p.year}|${String(p.month).replace(/^0+(?=\d)/, '')}|${+p.day}`, d.toISOString().slice(0, 10));
   }
   lunarTables.set(Z, t); return t;
 }
