@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '30';
+const APP_V = '31';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -88,6 +88,7 @@ document.querySelectorAll('#tabs button, #topTabs button').forEach(b => b.onclic
 /* ---------- 달력 ---------- */
 let viewY, viewM, selDate = ymd(new Date());
 function renderCal() {
+  $('calDay').textContent = new Date().getDate();
   $('monthTitle').textContent = `${viewY}년 ${viewM + 1}월`;
   const first = new Date(viewY, viewM, 1).getDay();
   const days = new Date(viewY, viewM + 1, 0).getDate();

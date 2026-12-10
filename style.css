@@ -208,3 +208,7 @@ html,body{background:var(--paper)}
 .item{position:relative}
 .item .ibd{position:absolute;top:-9px;right:-7px;min-width:28px;height:28px;border-radius:14px;background:#e8893f;color:#fff;font-size:.95rem;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 7px;box-shadow:0 1px 3px #0003}
 .item .ibd.ok{background:#4aa35b}
+
+.calico{position:relative;display:inline-block;width:24px;height:25px;border:1.5px solid #c9b48c;border-radius:5px;background:#fff;overflow:hidden;vertical-align:middle;flex:none}
+.calico i{position:absolute;left:0;right:0;top:0;height:7px;background:#e0514a}
+.calico u{position:absolute;left:0;right:0;top:7px;bottom:0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-style:normal;font-weight:800;font-size:.8rem;color:#4a3426;line-height:1}
