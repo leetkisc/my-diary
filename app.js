@@ -370,10 +370,16 @@ let annCur = null;
 }
 const annIsLunar = () => document.querySelector('input[name=annCal]:checked').value === 'lunar';
 function annLunarVal() { return { y: +$('lyY').value, m: +$('lyM').value, d: +$('lyD').value, leap: $('lyLeap').checked }; }
+function lunarDebug(L) {
+  try {
+    const t = lunarTable(L.y), p = LF.formatToParts(new Date(Date.UTC(L.y, 9, 12))).map(x => x.type[0] + x.value).join(',');
+    return ' [점검: 달력=' + LF.resolvedOptions().calendar + ' 칸수=' + t.size + ' 예=' + p + ']';
+  } catch (e) { return ' [점검 오류: ' + e.message + ']'; }
+}
 function annCalMode() {
   const lu = annIsLunar();
   $('annDate').classList.toggle('hidden', lu); $('annLunar').classList.toggle('hidden', !lu); $('annConv').classList.toggle('hidden', !lu);
-  if (lu) { const L = annLunarVal(), s = lunarToSolar(L.y, L.m, L.d, L.leap); $('annConv').textContent = s ? `→ 양력 ${s}` : '이 해에는 없는 날짜예요'; }
+  if (lu) { const L = annLunarVal(), s = lunarToSolar(L.y, L.m, L.d, L.leap); $('annConv').textContent = s ? `→ 양력 ${s}` : '이 해에는 없는 날짜예요' + lunarDebug(L); }
 }
 document.querySelectorAll('input[name=annCal],#lyY,#lyM,#lyD,#lyLeap').forEach(x => x.onchange = annCalMode);
 function openAnn(a) {
