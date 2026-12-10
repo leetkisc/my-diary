@@ -202,3 +202,5 @@ html,body{background:var(--paper)}
 .ln .cp{flex:none;font-size:.85rem;padding:2px 12px;border-radius:12px;background:#fff;color:#8a4a2f;border:1.5px solid var(--line);white-space:nowrap}
 
 .fit #app{min-height:0}
+
+.item small .dw{color:#d0504a;font-size:1.05rem;margin-right:2px}

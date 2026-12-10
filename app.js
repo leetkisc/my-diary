@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '26';
+const APP_V = '27';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -82,13 +82,14 @@ function renderCal() {
   $('grid').querySelectorAll('.cell[data-d]').forEach(c => c.onclick = () => { selDate = c.dataset.d; openEditor(selDate); });
   // 오늘과 앞으로의 기록만, 가까운 날부터 최대 7개 (지난 날은 달력 칸이나 검색으로 봄)
   const list = [...cache.values()].filter(e => e.date >= today).sort((x, y) => x.date.localeCompare(y.date)).slice(0, 7);
-  $('dayList').innerHTML = list.map(e => itemHtml(e)).join('') || '<p class="hint">오늘 이후 기록이 없어요. 날짜를 눌러 적어 보세요.</p>';
+  $('dayList').innerHTML = list.map(e => itemHtml(e, '', dayWord(e.date))).join('') || '<p class="hint">오늘 이후 기록이 없어요. 날짜를 눌러 적어 보세요.</p>';
   bindItems($('dayList'));
   if (window.fitScreen) window.fitScreen();
 }
 const realTodos = e => (e?.todos || []).map((t, i) => ({ t, i })).filter(x => x.t.t && x.t.t.trim());
 function todoStat(e) { const l = realTodos(e); const open = l.filter(x => !x.t.d).length; return { n: l.length, open, done: l.length - open }; }
-function itemHtml(e, q) {
+const dayWord = k => { const [y, m, d] = k.split('-').map(Number), n = Math.round((new Date(y, m - 1, d) - new Date(new Date().setHours(0, 0, 0, 0))) / 864e5); return n === 0 ? '오늘' : n === 1 ? '내일' : n === 2 ? '모레' : ''; };
+function itemHtml(e, q, word) {
   const t = e.title || e.body.split('\n')[0] || (e.todos || []).map(x => x.t).find(Boolean) || '(제목 없음)';
   const mo = moodOf(e), st = todoStat(e);
   const rx = q ? new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
@@ -96,7 +97,7 @@ function itemHtml(e, q) {
   const hit = q ? realTodos(e).find(x => (x.t.t + ' ' + (x.t.c || '')).toLowerCase().includes(q.toLowerCase())) : null;
   const prog = st.n ? `<span class="mt" style="background:${st.open ? '#ffe9bf' : '#d9f0d6'}">할 일 ${st.done}/${st.n}</span>` : '';
   const body = e.body.replace(/\n/g, ' ').slice(0, 120);
-  return `<div class="item" data-d="${e.date}"><small>${e.date} ${prog} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b>${hit ? `<p>✔ ${hl(hit.t.t)}${hit.t.c ? ` · ${hl(hit.t.c)}` : ''}</p>` : ''}${body ? `<p>${hl(body)}</p>` : ''}</div>`;
+  return `<div class="item" data-d="${e.date}"><small>${word ? `<b class="dw">${word}</b> ` : ''}${e.date} ${prog} ${mo ? `<span class="mt" style="background:${mo.c}">${mo.n}</span>` : ''} ${e.photos?.length ? '📷' + e.photos.length : ''}</small><b>${hl(t)}</b>${hit ? `<p>✔ ${hl(hit.t.t)}${hit.t.c ? ` · ${hl(hit.t.c)}` : ''}</p>` : ''}${body ? `<p>${hl(body)}</p>` : ''}</div>`;
 }
 function bindItems(root) { root.querySelectorAll('.item').forEach(i => i.onclick = () => openEditor(i.dataset.d)); }
 $('prevM').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderCal(); };
