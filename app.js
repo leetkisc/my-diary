@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '18';
+const APP_V = '19';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -74,7 +74,8 @@ function renderCal() {
     const e = cache.get(k), an = annNames(k), st = todoStat(e);
     const cls = st.open ? (k < today ? ' open late' : ' open') : st.n ? ' alldone' : '';
     const badge = st.open ? `<i class="bd">${st.open}</i>` : st.n ? '<i class="bd ok">✓</i>' : '';
-    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${an.length ? `<span class="an-n">${esc(an[0])}</span>` : ''}</button>`;
+    const hn = holidays(viewY).get(k), dc = dayClass(k);
+    h += `<button class="cell${e ? ' has' : ''}${cls}${an.length ? ' hasann' : ''}${dc ? ' ' + dc : ''}${k === today ? ' today' : ''}${k === selDate ? ' sel' : ''}" data-d="${k}">${d}${badge}${an.length ? `<span class="an-n">${esc(an[0])}</span>` : hn ? `<span class="an-n hn">${esc(hn)}</span>` : ''}</button>`;
   }
   $('grid').innerHTML = h;
   $('legend').innerHTML = '<i style="background:#ffe9bf">미완료 할 일 있음</i><i style="background:#ffd8d2">지난 날 미완료</i><i style="background:#d9f0d6">모두 완료 ✓</i>';
@@ -193,7 +194,7 @@ async function openEditor(date) {
   cur.todos.push(blankTodo());
   const [y, m, d] = date.split('-').map(Number);
   $('editDate').textContent = `${y}년 ${m}월 ${d}일 ${'일월화수목금토'[new Date(y, m - 1, d).getDay()]}요일`;
-  $('title').value = cur.title; $('body').value = cur.body; $('saveState').textContent = '';
+  $('editDate').className = dayClass(date); $('title').value = cur.title; $('body').value = cur.body; $('saveState').textContent = '';
   renderAnnNote(date); applyMode(date); renderTodos(); renderPhotos();
   $('delBtn').classList.toggle('hidden', !(e && !e.deleted));
   show('v-edit');
@@ -247,7 +248,7 @@ function renderWeek() {
   $('weekTitle').textContent = `${a.getMonth() + 1}/${a.getDate()} ~ ${z.getMonth() + 1}/${z.getDate()}`;
   $('weekList').innerHTML = days.map(dt => {
     const k = ymd(dt), an = annNames(k), l = realTodos(cache.get(k));
-    return `<div class="wday${k === today ? ' today' : ''}"><div class="wh" data-d="${k}"><b>${dt.getMonth() + 1}/${dt.getDate()} (${DOW[dt.getDay()]})</b>${an.length ? `<span class="wan">🎉 ${esc(an.join(', '))}</span>` : ''}<span class="plus">＋ 적기</span></div>${l.map(x => tline(k, x.i, x.t)).join('') || '<div class="wempty">—</div>'}</div>`;
+    return `<div class="wday${k === today ? ' today' : ''}"><div class="wh" data-d="${k}"><b class="${dayClass(k)}">${dt.getMonth() + 1}/${dt.getDate()} (${DOW[dt.getDay()]})</b>${an.length ? `<span class="wan">🎉 ${esc(an.join(', '))}</span>` : ''}<span class="plus">＋ 적기</span></div>${l.map(x => tline(k, x.i, x.t)).join('') || '<div class="wempty">—</div>'}</div>`;
   }).join('');
 }
 function renderPending() {
@@ -501,6 +502,33 @@ async function scheduleNative() {
 setInterval(checkAlarms, 15000);
 setInterval(scheduleNative, 10 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAlarms(); });
+
+/* ---------- 공휴일 (양력 고정 + 음력 설·추석·부처님오신날 + 대체공휴일) ---------- */
+const holCache = new Map();
+const HOL_TEMP = { '2025-01-27': '임시공휴일', '2025-06-03': '대통령 선거', '2026-06-03': '지방선거', '2028-04-12': '국회의원 선거' };
+function holidays(Y) {
+  if (holCache.has(Y)) return holCache.get(Y);
+  const m = new Map(), D = (y, mo, d) => new Date(y, mo - 1, d), add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const fromStr = s => { if (!s) return null; const [y, mo, d] = s.split('-').map(Number); return D(y, mo, d); };
+  const isWk = d => d.getDay() === 0 || d.getDay() === 6;
+  const singles = [[1, 1, '신정', 0], [3, 1, '3·1절', 2021], [5, 5, '어린이날', 2018], [6, 6, '현충일', 0], [8, 15, '광복절', 2021], [10, 3, '개천절', 2021], [10, 9, '한글날', 2021], [12, 25, '성탄절', 2023]];
+  const list = singles.map(([mo, d, n, sub]) => ({ d: D(Y, mo, d), n, sub }));
+  const buddha = fromStr(lunarToSolar(Y, 4, 8, false)); if (buddha) list.push({ d: buddha, n: '부처님오신날', sub: 2023 });
+  const groups = [];
+  const seol = fromStr(lunarToSolar(Y, 1, 1, false)), chu = fromStr(lunarToSolar(Y, 8, 15, false));
+  if (seol) groups.push([['설날 연휴', add(seol, -1)], ['설날', seol], ['설날 연휴', add(seol, 1)]]);
+  if (chu) groups.push([['추석 연휴', add(chu, -1)], ['추석', chu], ['추석 연휴', add(chu, 1)]]);
+  const taken = new Set();
+  groups.forEach(g => g.forEach(([n, d]) => { m.set(ymd(d), n); taken.add(ymd(d)); }));
+  const dup = [];
+  list.forEach(x => { const k = ymd(x.d); if (taken.has(k)) dup.push(x); else { m.set(k, x.n); taken.add(k); } });
+  const nextFree = d => { let t = add(d, 1); while (isWk(t) || m.has(ymd(t))) t = add(t, 1); return t; };
+  if (Y >= 2014) groups.forEach(g => { if (g.some(([, d]) => d.getDay() === 0)) { const t = nextFree(g[2][1]); m.set(ymd(t), '대체공휴일'); } });
+  list.forEach(x => { if (x.sub && Y >= x.sub && (isWk(x.d) || dup.includes(x))) { const t = nextFree(x.d); m.set(ymd(t), '대체공휴일'); } });
+  Object.entries(HOL_TEMP).forEach(([k, n]) => { if (k.startsWith(String(Y))) m.set(k, n); });
+  holCache.set(Y, m); return m;
+}
+const dayClass = (k) => { const [y, mo, d] = k.split('-').map(Number), w = new Date(y, mo - 1, d).getDay(); return holidays(y).has(k) || w === 0 ? 'red' : w === 6 ? 'blue' : ''; };
 
 /* ---------- 주소록 · ID/PW · 계좌번호 · 기타 메모 ---------- */
 const BOOKS = {

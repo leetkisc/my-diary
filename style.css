@@ -182,3 +182,8 @@ body{padding-top:calc(46px + env(safe-area-inset-top))}
 .bl textarea{min-height:0;height:5.5em;background-image:none}
 #bookForm .bl:last-child textarea{height:5.5em}
 .bl.big textarea{height:11em}
+
+/* 일요일·공휴일 빨강, 토요일 파랑 */
+.cell.blue,.wh b.blue,#editDate.blue{color:#3d6fb4}
+.cell.red,.wh b.red,#editDate.red{color:#d0504a}
+.cell .an-n.hn{font-size:.55rem;font-weight:400;color:#d0504a}
