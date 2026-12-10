@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '15';
+const APP_V = '17';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -41,23 +41,24 @@ let cache = new Map(); // date -> entry (삭제 안 된 것만)
 let anns = []; // 기념일 (같은 저장소에 kind:'ann' 으로 저장)
 async function reload() {
   clearTimeout(reload.t); reload.t = setTimeout(() => typeof scheduleNative === 'function' && scheduleNative(), 1500);
-  cache = new Map(); anns = [];
+  cache = new Map(); anns = []; books = { addr: [], pw: [], acct: [], memo: [] };
   for (const e of await DB.all()) {
     if (e.deleted) continue;
-    if (e.kind === 'ann') anns.push(e); else cache.set(e.date, e);
+    if (e.kind === 'ann') anns.push(e); else if (BOOKS[e.kind]) books[e.kind].push(e); else cache.set(e.date, e);
   }
 }
 
 /* ---------- 화면 전환 ---------- */
 let lastView = 'v-cal';
-function show(id) {
-  if (id !== 'v-edit') lastView = id;
+let lastKind = '';
+function show(id, kind = '') {
+  if (id !== 'v-edit') { lastView = id; lastKind = kind; }
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== id));
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === id));
-  $('tabs').classList.toggle('hidden', id === 'v-edit');
+  document.querySelectorAll('#tabs button, #topTabs button').forEach(b => b.classList.toggle('on', b.dataset.v === id && (id !== 'v-book' || b.dataset.k === kind)));
+  $('tabs').classList.toggle('hidden', id === 'v-edit'); $('topTabs').classList.toggle('hidden', id === 'v-edit');
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { show(b.dataset.v); if (b.dataset.v === 'v-search') doSearch(); if (b.dataset.v === 'v-set') renderSettings(); if (b.dataset.v === 'v-ann') renderAnn(); if (b.dataset.v === 'v-week') renderWeek(); if (b.dataset.v === 'v-todo') renderPending(); });
+document.querySelectorAll('#tabs button, #topTabs button').forEach(b => b.onclick = () => { show(b.dataset.v, b.dataset.k || ''); if (b.dataset.v === 'v-book') openBook(b.dataset.k); if (b.dataset.v === 'v-search') doSearch(); if (b.dataset.v === 'v-set') renderSettings(); if (b.dataset.v === 'v-ann') renderAnn(); if (b.dataset.v === 'v-week') renderWeek(); if (b.dataset.v === 'v-todo') renderPending(); });
 
 /* ---------- 달력 ---------- */
 let viewY, viewM, selDate = ymd(new Date());
@@ -197,7 +198,7 @@ async function openEditor(date) {
   $('delBtn').classList.toggle('hidden', !(e && !e.deleted));
   show('v-edit');
 }
-function backToList() { const v = lastView; show(v); renderCal(); ({ 'v-week': renderWeek, 'v-todo': renderPending, 'v-ann': renderAnn, 'v-search': doSearch }[v] || (() => {}))(); }
+function backToList() { const v = lastView; show(v, lastKind); renderCal(); ({ 'v-week': renderWeek, 'v-todo': renderPending, 'v-ann': renderAnn, 'v-search': doSearch }[v] || (() => {}))(); }
 $('backBtn').onclick = async () => { await flushSave(); backToList(); clearTimeout(syncTimer); Sync.run(true); };
 $('delBtn').onclick = async () => {
   if (!confirm('이 날의 기록을 삭제할까요?')) return;
@@ -500,6 +501,75 @@ async function scheduleNative() {
 setInterval(checkAlarms, 15000);
 setInterval(scheduleNative, 10 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAlarms(); });
+
+/* ---------- 주소록 · ID/PW · 계좌번호 · 기타 메모 ---------- */
+const BOOKS = {
+  addr: { t: '주소록', ph: '이름, 전화, 회사로 찾기', main: 'name', sub: ['phone', 'org'], copy: [['phone', '번호 복사']], tel: 'phone',
+    f: [['name', '이름'], ['phone', '전화번호', 'tel'], ['org', '회사 / 소속'], ['addr', '주소'], ['memo', '메모', 'area']] },
+  pw: { t: 'ID / PW', ph: '사이트 이름으로 찾기', main: 'site', sub: ['id'], copy: [['id', 'ID 복사'], ['pw', 'PW 복사']],
+    f: [['site', '사이트 / 앱 이름'], ['id', '아이디'], ['pw', '비밀번호', 'secret'], ['memo', '메모', 'area']] },
+  acct: { t: '계좌번호', ph: '은행, 예금주로 찾기', main: 'bank', sub: ['no', 'holder'], copy: [['no', '계좌번호 복사']],
+    f: [['bank', '은행 / 용도'], ['no', '계좌번호'], ['holder', '예금주'], ['memo', '메모', 'area']] },
+  memo: { t: '기타 메모', ph: '제목, 내용으로 찾기', main: 'title', sub: ['body'], copy: [],
+    f: [['title', '제목'], ['body', '내용', 'area']] }
+};
+let books = { addr: [], pw: [], acct: [], memo: [] }, bookKind = 'addr', bookCur = null;
+const bookVal = (it, k) => (it.d && it.d[k]) || '';
+function copyText(t, label) {
+  const done = () => toast(label.replace(' 복사', '') + ' 복사했어요');
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(done, () => toast('복사하지 못했어요'));
+  else { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); done(); } catch { toast('복사하지 못했어요'); } x.remove(); }
+}
+function renderBook() {
+  const B = BOOKS[bookKind], q = $('bookQ').value.trim().toLowerCase();
+  $('bookTitle').textContent = B.t; $('bookQ').placeholder = B.ph;
+  let list = books[bookKind].filter(it => !q || B.f.some(([k, , ty]) => ty !== 'secret' && bookVal(it, k).toLowerCase().includes(q)));
+  list = bookKind === 'memo' ? list.sort((a, b) => b.updated - a.updated) : list.sort((a, b) => bookVal(a, B.main).localeCompare(bookVal(b, B.main), 'ko'));
+  $('bookList').innerHTML = list.map(it => {
+    const sub = B.sub.map(k => bookVal(it, k)).filter(Boolean).join(' · ').replace(/\n/g, ' ').slice(0, 80);
+    const acts = B.copy.filter(([k]) => bookVal(it, k)).map(([k, l]) => `<button type="button" class="cp" data-k="${k}" data-l="${l}">${l}</button>`).join('') +
+      (B.tel && bookVal(it, B.tel) ? `<a class="cp tel" href="tel:${esc(bookVal(it, B.tel))}">📞 전화</a>` : '');
+    return `<div class="item bk" data-id="${it.date}"><b>${esc(bookVal(it, B.main) || '(이름 없음)')}</b>${sub ? `<p>${esc(sub)}</p>` : ''}${acts ? `<div class="acts">${acts}</div>` : ''}</div>`;
+  }).join('') || `<p class="hint">아직 없어요. 오른쪽 위 "+ 추가"를 눌러 적어 보세요.</p>`;
+}
+function openBook(kind) { bookKind = kind; $('bookQ').value = ''; renderBook(); }
+$('bookQ').oninput = renderBook;
+$('bookList').addEventListener('click', ev => {
+  const row = ev.target.closest('.item.bk'); if (!row) return;
+  const it = books[bookKind].find(x => x.date === row.dataset.id), b = ev.target.closest('button.cp');
+  if (ev.target.closest('a.tel')) return;
+  if (b) { copyText(bookVal(it, b.dataset.k), b.dataset.l); return; }
+  openBookForm(it);
+});
+function openBookForm(it) {
+  bookCur = it || null; const B = BOOKS[bookKind];
+  $('bookFormTitle').textContent = `${B.t} ${it ? '고치기' : '추가'}`;
+  $('bookForm').innerHTML = B.f.map(([k, l, ty]) => {
+    const v = esc(bookVal(it || {}, k));
+    if (ty === 'area') return `<label class="bl${bookKind === 'memo' ? ' big' : ''}">${l}<textarea data-k="${k}">${v}</textarea></label>`;
+    if (ty === 'secret') return `<label class="bl">${l}<span class="sec"><input data-k="${k}" type="password" value="${v}" autocomplete="off"><button type="button" class="eye">보기</button></span></label>`;
+    return `<label class="bl">${l}<input data-k="${k}" type="${ty === 'tel' ? 'tel' : 'text'}" value="${v}" autocomplete="off"></label>`;
+  }).join('');
+  $('bookDel').classList.toggle('hidden', !it); $('bookModal').classList.remove('hidden');
+}
+$('bookForm').addEventListener('click', ev => {
+  if (!ev.target.matches('.eye')) return; const i = ev.target.previousElementSibling, on = i.type === 'password';
+  i.type = on ? 'text' : 'password'; ev.target.textContent = on ? '숨기기' : '보기';
+});
+$('bookAdd').onclick = () => openBookForm(null);
+$('bookCancel').onclick = () => $('bookModal').classList.add('hidden');
+$('bookSave').onclick = async () => {
+  const B = BOOKS[bookKind], d = {};
+  $('bookForm').querySelectorAll('[data-k]').forEach(x => d[x.dataset.k] = x.value.trim());
+  if (!d[B.main]) { toast(B.f.find(f => f[0] === B.main)[1] + '을(를) 적어 주세요'); return; }
+  await DB.put({ date: bookCur ? bookCur.date : `bk-${bookKind}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, kind: bookKind, d, deleted: false, updated: Date.now() });
+  $('bookModal').classList.add('hidden'); await reload(); renderBook(); Sync.run(true);
+};
+$('bookDel').onclick = async () => {
+  if (!bookCur || !confirm('이 항목을 삭제할까요?')) return;
+  await DB.put({ date: bookCur.date, kind: bookKind, deleted: true, updated: Date.now(), d: {} });
+  $('bookModal').classList.add('hidden'); await reload(); renderBook(); Sync.run(true);
+};
 
 /* ---------- 비밀번호 잠금 ---------- */
 const Lock = {

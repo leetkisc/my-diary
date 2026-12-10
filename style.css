@@ -158,3 +158,27 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 
 /* 날짜 칸을 세로로 길게 */
 .cell{aspect-ratio:3/4}
+
+/* 위쪽 버튼줄 */
+.topTabs{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:stretch;gap:2px;background:#f3e7d0;border-bottom:2px dashed #d8c6a4;padding:env(safe-area-inset-top) 6px 0}
+.topTabs button{border:none;border-radius:10px 10px 0 0;background:none;display:flex;flex-direction:row;align-items:center;gap:4px;font-size:1.1rem;padding:8px 10px}
+.topTabs button span{font-size:.85rem;color:var(--sub)}
+.topTabs button.on{background:var(--paper)}.topTabs button.on span{color:var(--acc);font-weight:700}
+.topTabs .sp{flex:1}.topTabs .ic{padding:8px 9px}
+body{padding-top:calc(46px + env(safe-area-inset-top))}
+#app{margin-top:8px}
+/* 주소록 등 */
+.item.bk b{font-size:1.15rem}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.acts .cp{font-size:.85rem;padding:2px 12px;border-radius:12px;background:#fff;color:#8a4a2f;border:1.5px solid var(--line);text-decoration:none;white-space:nowrap}
+.bl{display:block;margin:8px 0 0;font-size:.85rem;color:var(--sub);text-align:left}
+.bl input,.bl textarea{display:block;width:100%;margin-top:2px;box-sizing:border-box;font-size:1.05rem}
+.bl textarea{resize:vertical}
+.sec{display:flex;gap:6px;align-items:center}.sec input{flex:1}.sec .eye{flex:none;font-size:.85rem;padding:2px 10px;margin-top:2px}
+#bookModal .alarm-box{max-height:90vh;overflow:auto;width:min(92vw,420px)}
+.topTabs button{white-space:nowrap;flex:none}
+.topTabs button span{white-space:nowrap}
+.bl input,.bl textarea{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:8px;margin:2px 0 0;font:inherit;color:var(--ink);outline:none}
+.bl textarea{min-height:0;height:5.5em;background-image:none}
+#bookForm .bl:last-child textarea{height:5.5em}
+.bl.big textarea{height:11em}
