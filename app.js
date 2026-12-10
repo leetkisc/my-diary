@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '10';
+const APP_V = '11';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
