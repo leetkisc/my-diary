@@ -155,3 +155,6 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 
 /* 스프링 제본 없앰 */
 #app::before,#app::after{display:none}
+
+/* 날짜 칸을 세로로 길게 */
+.cell{aspect-ratio:4/5}
