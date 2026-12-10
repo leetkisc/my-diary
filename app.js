@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '23';
+const APP_V = '24';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -750,6 +750,6 @@ $('verTag').textContent = 'v' + APP_V;
 /* 큰 화면(PC)에서 ?fit=1 로 열면 폰 화면 모양을 세로 높이에 맞춰 확대 */
 if (/[?&]fit=1/.test(location.search)) {
   document.body.classList.add('fit');
-  const fit = () => { document.documentElement.style.zoom = Math.max(1, Math.min(innerHeight / 820, innerWidth / 480)); };
+  const fit = () => { document.documentElement.style.zoom = Math.max(0.6, Math.min(innerHeight / 875, innerWidth / 480)); };
   fit(); addEventListener('resize', fit);
 }
