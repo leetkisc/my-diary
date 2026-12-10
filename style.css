@@ -151,7 +151,7 @@ textarea{width:100%;font:inherit;color:var(--ink);border:none;outline:none;resiz
 .annalarm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .annalarm button.at{font-size:.9rem;padding:2px 12px;border-radius:14px;background:#fff;color:var(--sub);border:1.5px dashed var(--line);white-space:nowrap}
 .annalarm button.at.set{background:#ffe9a8;color:var(--ink);border:1.5px solid #e6c45a}
-.cell{padding-top:.4rem}
+.cell{padding:0 0 .5rem}
 
 /* 스프링 제본 없앰 */
 #app::before,#app::after{display:none}
