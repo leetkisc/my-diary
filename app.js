@@ -39,6 +39,7 @@ const DB = {
 let cache = new Map(); // date -> entry (삭제 안 된 것만)
 let anns = []; // 기념일 (같은 저장소에 kind:'ann' 으로 저장)
 async function reload() {
+  clearTimeout(reload.t); reload.t = setTimeout(() => typeof scheduleNative === 'function' && scheduleNative(), 1500);
   cache = new Map(); anns = [];
   for (const e of await DB.all()) {
     if (e.deleted) continue;
@@ -457,7 +458,33 @@ function checkAlarms() {
   }
   ls.set('fired', JSON.stringify(fired));
 }
+/* APK 안에서는 앱이 닫혀 있어도 울리도록 기기 알림으로 예약 */
+const LN = () => window.Capacitor?.Plugins?.LocalNotifications;
+async function scheduleNative() {
+  const P = LN(); if (!P) return;
+  try {
+    if ((await P.checkPermissions()).display !== 'granted') { if ((await P.requestPermissions()).display !== 'granted') return; }
+    const pend = await P.getPending(); if (pend.notifications?.length) await P.cancel({ notifications: pend.notifications });
+    const now = Date.now(), list = [];
+    const add = (at, title, body) => { if (at.getTime() > now && list.length < 60) list.push({ id: list.length + 1, title, body, schedule: { at, allowWhileIdle: true } }); };
+    for (const e of [...cache.values()].sort((a, b) => a.date.localeCompare(b.date))) {
+      for (const t of e.todos || []) {
+        if (!t.a || t.d || !t.t.trim()) continue;
+        const [y, m, d] = e.date.split('-').map(Number), [h, mi] = t.a.split(':').map(Number);
+        add(new Date(y, m - 1, d, h, mi), '⏰ ' + t.a, t.t);
+      }
+    }
+    for (let i = 0; i < 60; i++) {
+      const n = new Date(); n.setDate(n.getDate() + i);
+      const k = ymd(n), prev = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1, 9, 0);
+      for (const a of anns) if (a.alarm && annHit(a, k)) add(prev, '🎉 내일', a.name);
+    }
+    list.sort((a, b) => a.schedule.at - b.schedule.at); list.forEach((x, i) => x.id = i + 1);
+    if (list.length) await P.schedule({ notifications: list });
+  } catch {}
+}
 setInterval(checkAlarms, 15000);
+setInterval(scheduleNative, 10 * 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAlarms(); });
 
 /* ---------- 비밀번호 잠금 ---------- */
