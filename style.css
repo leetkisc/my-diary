@@ -214,3 +214,12 @@ html,body{background:var(--paper)}
 .calico u{position:absolute;left:0;right:0;top:7px;bottom:0;display:flex;align-items:center;justify-content:center;text-decoration:none;font-style:normal;font-weight:800;font-size:.8rem;color:#4a3426;line-height:1}
 
 .cell .an-n.an-i{font-size:1.05rem;line-height:1;bottom:3px}
+
+.topTabs.tight{gap:0;padding-left:2px;padding-right:2px}
+.topTabs.tight button{padding:8px 5px;gap:2px;font-size:.95rem}
+.topTabs.tight button span{font-size:.75rem}
+.topTabs.tight .ic{padding:8px 5px}
+.topTabs.tighter button{padding:6px 2px;flex-direction:column;font-size:.9rem}
+.topTabs.tighter button span{font-size:.68rem}
+.topTabs.tighter button:not(.ic){flex:1 1 0;min-width:0}
+.topTabs.tighter .ic{padding:6px 4px;justify-content:center}

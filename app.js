@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '33';
+const APP_V = '34';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -783,6 +783,16 @@ $('syncSave').onclick = () => Sync.run(false, !!nativeDrive() || !ls.get('gLinke
 })();
 
 $('verTag').textContent = 'v' + APP_V;
+
+/* 휴대폰 글씨 크기가 커서 상단 줄이 넘치면 설정 아이콘까지 보이게 줄임 */
+function fitTop() {
+  const t = $('topTabs'); if (!t.clientWidth) return;
+  t.classList.remove('tight', 'tighter');
+  if (t.scrollWidth > t.clientWidth) t.classList.add('tight');
+  if (t.scrollWidth > t.clientWidth) t.classList.add('tighter');
+  document.body.style.paddingTop = t.offsetHeight + 'px'; // 상단 줄 높이만큼 본문을 내림
+}
+fitTop(); addEventListener('resize', fitTop); addEventListener('load', fitTop); document.fonts?.ready.then(fitTop);
 
 /* 큰 화면(PC)에서 ?fit=1 로 열면 폰 화면 모양을 세로 높이에 맞춰 확대 */
 if (/[?&]fit=1/.test(location.search)) {
