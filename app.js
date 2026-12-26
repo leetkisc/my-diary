@@ -1,5 +1,5 @@
 'use strict';
-const APP_V = '32';
+const APP_V = '33';
 const MOODS = [
   { k: 'great', n: '아주 좋음', i: '😆', c: '#ffc8d8' },
   { k: 'good', n: '좋음', i: '🙂', c: '#ffe49a' },
@@ -699,6 +699,7 @@ $('importFile').onchange = async ev => {
 };
 
 /* ---------- 구글 드라이브 동기화 ---------- */
+const nativeDrive = () => window.pcDrive || window.Capacitor?.Plugins?.DriveAuth;
 const CLIENT_ID = '1017334692325-jkci67fvglnpdor5bm20eda11lhnt6lt.apps.googleusercontent.com';
 const Sync = {
   status: '아직 연결하지 않았어요.', token: null, exp: 0, busy: false,
@@ -710,6 +711,11 @@ const Sync = {
   },
   async auth(interactive) {
     if (this.token && Date.now() < this.exp) return this.token;
+    const nat = nativeDrive();
+    if (nat) { // 설치한 PC 프로그램·휴대폰 앱은 자체 로그인 사용
+      const r = await nat.getToken({ interactive });
+      this.token = r.token; this.exp = Date.now() + (r.expiresIn - 60) * 1000; ls.set('gLinked', '1'); return this.token;
+    }
     await this.loadGsi();
     return new Promise((res, rej) => {
       const c = google.accounts.oauth2.initTokenClient({
@@ -722,6 +728,7 @@ const Sync = {
   },
   async api(path, opt = {}) {
     const r = await fetch('https://www.googleapis.com' + path, { ...opt, headers: { Authorization: 'Bearer ' + this.token, ...(opt.headers || {}) } });
+    if (r.status === 401) this.token = null;
     if (!r.ok) throw new Error('드라이브 오류 ' + r.status);
     return r;
   },
@@ -764,7 +771,7 @@ const Sync = {
   }
 };
 function renderSettingsIfOpen() { if (!$('v-set').classList.contains('hidden')) renderSettings(); }
-$('syncSave').onclick = () => Sync.run(false, !ls.get('gLinked'));
+$('syncSave').onclick = () => Sync.run(false, !!nativeDrive() || !ls.get('gLinked'));
 
 /* ---------- 시작 ---------- */
 (async function init() {
